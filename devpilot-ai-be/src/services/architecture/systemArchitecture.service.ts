@@ -1,4 +1,5 @@
-import { generateText } from "../llm.service";
+import { generateTextWithOrchestrator } from "../llm.service";
+import { RequestPriority } from "../llm/requestQueue.service";
 import { logger } from "../../utils/logger";
 import { SYSTEM_INSTRUCTION } from "./constants";
 
@@ -268,10 +269,12 @@ Define specific SLAs:
 Generate a professional, detailed architecture document following this structure. Make it production-ready and actionable.`;
 
     try {
-      const architecture = await generateText(
+      const architecture = await generateTextWithOrchestrator(
         architecturePrompt,
         SYSTEM_INSTRUCTION,
-        0.7
+        0.7,
+        8192,
+        RequestPriority.HIGH // System architecture is high priority
       );
 
       if (!architecture || architecture.trim().length < 500) {

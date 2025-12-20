@@ -1,5 +1,4 @@
 import { Document } from "@langchain/core/documents";
-import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
 import { readAllFiles } from "./readFiles";
 import { logger } from "./logger";
 import { chunkFiles } from "./chunker";
@@ -47,76 +46,34 @@ export function splitDocuments(
   chunkOverlap: number = 200
 ): Document[] {
   try {
-    // Try using LangChain's RecursiveCharacterTextSplitter
-    let splitDocs: Document[];
+    // Use our own chunking implementation
+    // Convert documents to file format for our chunker
+    const files = documents.map((doc) => ({
+      path: (doc.metadata.source as string) || "unknown",
+      content: doc.pageContent,
+    }));
 
-    try {
-      const splitter = new RecursiveCharacterTextSplitter({
-        chunkSize,
-        chunkOverlap,
-        separators: [
-          "\n\n\n", // Paragraphs
-          "\n\n", // Sections
-          "\n", // Lines
-          " ", // Words
-          "", // Characters
-        ],
-      });
+    // Use our chunker
+    const chunks = chunkFiles(files, chunkSize, chunkOverlap);
 
-      const result = splitter.splitDocuments(documents);
-
-      // Verify result is an array
-      if (!Array.isArray(result)) {
-        logger.warn(
-          {
-            resultType: typeof result,
-            resultConstructor: result?.constructor?.name,
+    // Convert back to Document format
+    const splitDocs = chunks.map(
+      (chunk, index) =>
+        new Document({
+          pageContent: chunk.content,
+          metadata: {
+            source: chunk.filePath,
+            startLine: chunk.startLine,
+            endLine: chunk.endLine,
+            chunkIndex: index,
           },
-          "LangChain splitDocuments did not return an array, using fallback"
-        );
-        throw new Error("splitDocuments did not return an array");
-      }
+        })
+    );
 
-      splitDocs = result;
-      logger.debug(
-        { chunkCount: splitDocs.length },
-        "Successfully split documents with LangChain"
-      );
-    } catch (langchainError: any) {
-      // Fallback to our own chunking implementation
-      logger.warn(
-        { error: langchainError.message },
-        "LangChain splitter failed, using fallback chunking"
-      );
-
-      // Convert documents to file format for our chunker
-      const files = documents.map((doc) => ({
-        path: (doc.metadata.source as string) || "unknown",
-        content: doc.pageContent,
-      }));
-
-      // Use our chunker
-      const chunks = chunkFiles(files, chunkSize, chunkOverlap);
-
-      // Convert back to Document format
-      splitDocs = chunks.map(
-        (chunk, index) =>
-          new Document({
-            pageContent: chunk.content,
-            metadata: {
-              source: chunk.filePath,
-              startLine: chunk.startLine,
-              endLine: chunk.endLine,
-              chunkIndex: index,
-            },
-          })
-      );
-
-      logger.info(
-        { chunkCount: splitDocs.length },
-        "Used fallback chunking method"
-      );
-    }
+    logger.info(
+      { chunkCount: splitDocs.length },
+      "Split documents using chunker"
+    );
 
     // Enhance metadata with line numbers (if not already set)
     const enhancedDocs = splitDocs.map((doc: Document, index: number) => {

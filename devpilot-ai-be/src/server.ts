@@ -19,6 +19,7 @@ import { ArchitectureRoute } from "./routes/architecture.route";
 import { RepoAnalyzerRoute } from "./routes/repoAnalyzer.route";
 import { RAGRoute } from "./routes/rag.route";
 import { ProjectsRoute } from "./routes/projects.route";
+import { DocumentationRoute } from "./routes/documentation.route";
 
 /**
  * Main Server Class
@@ -34,7 +35,7 @@ class Server {
       ? typeof PORT === "string"
         ? parseInt(PORT, 10)
         : PORT
-      : 3002;
+      : 3006;
 
     // Initialize server components
     this.loadEnvironment();
@@ -146,6 +147,7 @@ class Server {
     const repoAnalyzerRoute = new RepoAnalyzerRoute();
     const ragRoute = new RAGRoute();
     const projectsRoute = new ProjectsRoute();
+    const documentationRoute = new DocumentationRoute();
 
     // Register API routes
     this.app.use(authRoute.router);
@@ -154,6 +156,7 @@ class Server {
     this.app.use(repoAnalyzerRoute.router);
     this.app.use(ragRoute.router);
     this.app.use(projectsRoute.router);
+    this.app.use(documentationRoute.router);
 
     // Root endpoint
     this.app.get("/", (_req: Request, res: Response) => {

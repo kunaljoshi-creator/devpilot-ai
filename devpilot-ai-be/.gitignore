@@ -2,15 +2,21 @@
 node_modules/
 package-lock.json
 yarn.lock
+pnpm-lock.yaml
 
 # Build output
 dist/
 build/
+*.tsbuildinfo
+tsconfig.tsbuildinfo
 
 # Environment variables
 .env
 .env.local
 .env.*.local
+.env.development.local
+.env.test.local
+.env.production.local
 
 # IDE
 .vscode/
@@ -18,10 +24,21 @@ build/
 *.swp
 *.swo
 *~
+.project
+.classpath
+.settings/
+*.sublime-project
+*.sublime-workspace
 
 # OS
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
 Thumbs.db
+ehthumbs.db
+*.pem
 
 # Logs
 logs/
@@ -29,21 +46,61 @@ logs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 
 # Testing
 coverage/
 .nyc_output/
+*.lcov
 
 # Temporary files
 tmp/
 temp/
 *.tmp
+*.temp
+*.bak
 
 # Cloned repositories
 repos/
 cloned-repos/
+**/repos/
+**/cloned-repos/
 
 # Database
 *.db
 *.sqlite
+*.sqlite3
+*.db-journal
+
+# Prisma
+prisma/migrations/
+!prisma/migrations/.gitkeep
+
+# Cache
+.cache/
+.temp/
+.tmp/
+*.cache
+
+# Build artifacts
+*.map
+*.min.js
+*.min.css
+
+# Misc
+*.pid
+*.seed
+*.pid.lock
+.npm
+.eslintcache
+.stylelintcache
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_es/
+.rts2_cache_umd/
+
+# Local development
+.local/
+local/
 

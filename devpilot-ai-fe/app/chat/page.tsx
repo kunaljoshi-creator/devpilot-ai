@@ -180,7 +180,7 @@ export default function ChatPage() {
 
     try {
       // Call AI API to generate response
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/ai/chat`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3006'}/api/ai/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

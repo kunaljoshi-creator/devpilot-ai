@@ -3,7 +3,10 @@ import { ArchitectureController } from "@/controllers/architecture.controller";
 import { ArchitectureStreamingController } from "../controllers/architectureStreaming.controller";
 import { ArchitectureComponentController } from "../controllers/architectureComponent.controller";
 import { ZodValidationMiddleware } from "../middleware/zodValidation.middleware";
-import { GenerateArchitectureSchema, GenerateComponentSchema } from "../schemas/architecture.schema";
+import {
+  GenerateArchitectureSchema,
+  GenerateComponentSchema,
+} from "../schemas/architecture.schema";
 import { aiRateLimiter } from "../middleware/rateLimiter";
 
 export class ArchitectureRoute {
@@ -33,6 +36,7 @@ export class ArchitectureRoute {
       ZodValidationMiddleware(GenerateArchitectureSchema, "body"),
       this.streamingController.streamArchitecture
     );
+    
 
     // GENERATE SINGLE COMPONENT (for step-by-step generation)
     this.router.post(
@@ -40,6 +44,14 @@ export class ArchitectureRoute {
       aiRateLimiter,
       ZodValidationMiddleware(GenerateComponentSchema, "body"),
       this.componentController.generateComponent
+    );
+
+    // ENHANCED ARCHITECTURE GENERATION (with memory & quality validation)
+    this.router.post(
+      `${this.path}/enhanced`,
+      aiRateLimiter,
+      ZodValidationMiddleware(GenerateArchitectureSchema, "body"),
+      this.architectureController.generateEnhancedArchitecture
     );
   }
 }

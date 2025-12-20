@@ -1,10 +1,12 @@
 // API Configuration
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:3006";
 
 export const API_ENDPOINTS = {
   ARCHITECTURE: {
     GENERATE: `${API_BASE_URL}/api/architecture/generate`,
     STREAM: `${API_BASE_URL}/api/architecture/stream`,
+    ENHANCED: `${API_BASE_URL}/api/architecture/enhanced`,
   },
   REPO: {
     ANALYZE: `${API_BASE_URL}/api/repo/analyze`,
@@ -31,7 +33,15 @@ export const API_ENDPOINTS = {
     GET: (id: string) => `${API_BASE_URL}/api/conversations/${id}`,
     UPDATE: (id: string) => `${API_BASE_URL}/api/conversations/${id}`,
     DELETE: (id: string) => `${API_BASE_URL}/api/conversations/${id}`,
-    ADD_MESSAGE: (id: string) => `${API_BASE_URL}/api/conversations/${id}/messages`,
+    ADD_MESSAGE: (id: string) =>
+      `${API_BASE_URL}/api/conversations/${id}/messages`,
+  },
+  DOCUMENTATION: {
+    GENERATE: `${API_BASE_URL}/api/documentation/generate`,
+    GET: (projectId: string) => `${API_BASE_URL}/api/documentation/${projectId}`,
+    UPDATE: (id: string) => `${API_BASE_URL}/api/documentation/${id}`,
+    DELETE: (id: string) => `${API_BASE_URL}/api/documentation/${id}`,
+    EXPORT: (id: string) => `${API_BASE_URL}/api/documentation/${id}/export`,
   },
 };
 
@@ -49,12 +59,11 @@ export async function handleApiResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const error: ApiError = await response.json().catch(() => ({
       error: {
-        code: 'UNKNOWN_ERROR',
+        code: "UNKNOWN_ERROR",
         message: `HTTP ${response.status}: ${response.statusText}`,
       },
     }));
-    throw new Error(error.error.message || 'An error occurred');
+    throw new Error(error?.error?.message || "An error occurred");
   }
   return response.json();
 }
-

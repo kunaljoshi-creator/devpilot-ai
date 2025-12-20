@@ -18,8 +18,14 @@ import { Header } from "@/components/dashboard/layout/Header";
 import { PromptMode } from "@/components/dashboard/prompt/PromptMode";
 import { OutputMode } from "@/components/dashboard/output/OutputMode";
 import { GenerationStep } from "@/components/dashboard/types";
-import { ALL_COMPONENTS, COMPONENT_LABELS } from "@/components/dashboard/constants";
-import { exportArchitecture, generateMarkdownExport } from "@/components/dashboard/utils/exportUtils";
+import {
+  ALL_COMPONENTS,
+  COMPONENT_LABELS,
+} from "@/components/dashboard/constants";
+import {
+  exportArchitecture,
+  generateMarkdownExport,
+} from "@/components/dashboard/utils/exportUtils";
 
 export default function Dashboard() {
   const router = useRouter();
@@ -44,16 +50,17 @@ export default function Dashboard() {
   const [streamingProgress, setStreamingProgress] = useState(0);
   const [streamingMessage, setStreamingMessage] = useState("");
   // Note: selectedComponents is kept for compatibility but not used in step-by-step flow
-  const [selectedComponents, setSelectedComponents] = useState<Set<ArchitectureComponent>>(
-    new Set(ALL_COMPONENTS)
-  );
+  const [selectedComponents, setSelectedComponents] = useState<
+    Set<ArchitectureComponent>
+  >(new Set(ALL_COMPONENTS));
   const [generationSteps, setGenerationSteps] = useState<GenerationStep[]>([]);
   const [currentStep, setCurrentStep] = useState(0);
   const [totalSteps, setTotalSteps] = useState(0);
-  const [availableComponents, setAvailableComponents] = useState<Set<ArchitectureComponent>>(
-    new Set(ALL_COMPONENTS.filter(c => c !== 'systemArchitecture'))
-  );
-  const [generatingComponent, setGeneratingComponent] = useState<ArchitectureComponent | null>(null);
+  const [availableComponents, setAvailableComponents] = useState<
+    Set<ArchitectureComponent>
+  >(new Set(ALL_COMPONENTS.filter((c) => c !== "systemArchitecture")));
+  const [generatingComponent, setGeneratingComponent] =
+    useState<ArchitectureComponent | null>(null);
 
   // Check for prompt from URL params
   useEffect(() => {
@@ -103,16 +110,18 @@ export default function Dashboard() {
     setArchitectureData(initialData);
 
     // Reset available components (all except systemArchitecture which we generate first)
-    setAvailableComponents(new Set(ALL_COMPONENTS.filter(c => c !== 'systemArchitecture')));
+    setAvailableComponents(
+      new Set(ALL_COMPONENTS.filter((c) => c !== "systemArchitecture"))
+    );
 
     // Step 1: Always generate System Architecture first
     try {
-      setGeneratingComponent('systemArchitecture');
+      setGeneratingComponent("systemArchitecture");
       setStreamingMessage("Generating System Architecture...");
       setStreamingProgress(10);
 
-      const systemArch = await generateComponent('systemArchitecture', prompt);
-      
+      const systemArch = await generateComponent("systemArchitecture", prompt);
+
       // Initialize architecture data with system architecture
       const initialData: ArchitectureResponse = {
         systemArchitecture: systemArch,
@@ -122,22 +131,27 @@ export default function Dashboard() {
         fileStructure: { root: "project", directories: [], files: [] },
         backendCode: [],
       };
-      
+
       setArchitectureData(initialData);
 
       setStreamingProgress(100);
-      setStreamingMessage("System Architecture generated! Choose what to generate next.");
+      setStreamingMessage(
+        "System Architecture generated! Choose what to generate next."
+      );
       showToast("System Architecture generated successfully!", "success");
-      
+
       // Mark systemArchitecture as completed
-      setGenerationSteps([{
-        component: 'systemArchitecture',
-        status: 'completed',
-        stepNumber: 1,
-        message: 'System Architecture complete',
-      }]);
+      setGenerationSteps([
+        {
+          component: "systemArchitecture",
+          status: "completed",
+          stepNumber: 1,
+          message: "System Architecture complete",
+        },
+      ]);
     } catch (err: any) {
-      const errorMessage = err.message || "Failed to generate system architecture";
+      const errorMessage =
+        err?.message || "Failed to generate system architecture";
       setError(errorMessage);
       showToast(errorMessage, "error");
       setOutputMode("prompt");
@@ -147,7 +161,9 @@ export default function Dashboard() {
     }
   };
 
-  const handleGenerateNextComponent = async (component: ArchitectureComponent) => {
+  const handleGenerateNextComponent = async (
+    component: ArchitectureComponent
+  ) => {
     if (!architectureData || generatingComponent) return;
 
     setGeneratingComponent(component);
@@ -156,32 +172,43 @@ export default function Dashboard() {
 
     try {
       setStreamingMessage(`Generating ${COMPONENT_LABELS[component]}...`);
-      
-      const result = await generateComponent(component, prompt, architectureData);
+
+      const result = await generateComponent(
+        component,
+        prompt,
+        architectureData
+      );
 
       // Update architecture data with new component
       setArchitectureData((prev) => {
         if (!prev) return prev;
         const updated = { ...prev };
-        
+
         switch (component) {
-          case 'apiRoutes':
+          case "apiRoutes":
             updated.apiRoutes = Array.isArray(result) ? result : [];
             break;
-          case 'databaseSchema':
-            updated.databaseSchema = result || { tables: [], relationships: [] };
+          case "databaseSchema":
+            updated.databaseSchema = result || {
+              tables: [],
+              relationships: [],
+            };
             break;
-          case 'mermaidDiagrams':
+          case "mermaidDiagrams":
             updated.mermaidDiagrams = Array.isArray(result) ? result : [];
             break;
-          case 'fileStructure':
-            updated.fileStructure = result || { root: "project", directories: [], files: [] };
+          case "fileStructure":
+            updated.fileStructure = result || {
+              root: "project",
+              directories: [],
+              files: [],
+            };
             break;
-          case 'backendCode':
+          case "backendCode":
             updated.backendCode = Array.isArray(result) ? result : [];
             break;
         }
-        
+
         return updated;
       });
 
@@ -194,25 +221,35 @@ export default function Dashboard() {
 
       // Update generation steps
       setGenerationSteps((prev) => {
-        const existing = prev.find(s => s.component === component);
+        const existing = prev.find((s) => s.component === component);
         if (existing) {
-          return prev.map(s => 
-            s.component === component 
-              ? { ...s, status: 'completed' as const, message: `${component} complete` }
+          return prev.map((s) =>
+            s.component === component
+              ? {
+                  ...s,
+                  status: "completed" as const,
+                  message: `${component} complete`,
+                }
               : s
           );
         }
-        return [...prev, {
-          component,
-          status: 'completed' as const,
-          stepNumber: prev.length + 1,
-          message: `${component} complete`,
-        }];
+        return [
+          ...prev,
+          {
+            component,
+            status: "completed" as const,
+            stepNumber: prev.length + 1,
+            message: `${component} complete`,
+          },
+        ];
       });
 
-      showToast(`${COMPONENT_LABELS[component]} generated successfully!`, "success");
+      showToast(
+        `${COMPONENT_LABELS[component]} generated successfully!`,
+        "success"
+      );
     } catch (err: any) {
-      const errorMessage = err.message || `Failed to generate ${component}`;
+      const errorMessage = err?.message || `Failed to generate ${component}`;
       setError(errorMessage);
       showToast(errorMessage, "error");
     } finally {

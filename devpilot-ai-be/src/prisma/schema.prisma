@@ -34,6 +34,14 @@ enum UserRole {
     ADMIN
 }
 
+enum DocumentationType {
+    PRODUCT_OVERVIEW
+    TECHNICAL_ARCHITECTURE
+    API_REFERENCE
+    DEVELOPER_GUIDE
+    COMPREHENSIVE
+}
+
 // AUTHENTICATION & USER MANAGEMENT
 model User {
     id            String    @id @default(ulid())
@@ -202,9 +210,10 @@ model Project {
     prompt String?
 
     // Relations to feature results
-    architecture Architecture?
-    repoAnalysis RepoAnalysis?
-    ragIndex     RAGIndex?
+    architecture  Architecture?
+    repoAnalysis  RepoAnalysis?
+    ragIndex      RAGIndex?
+    documentation Documentation?
 
     // Metadata
     tags     String[] @default([])
@@ -329,15 +338,37 @@ model RAGIndex {
     @@index([status])
     @@map("rag_indexes")
 }
+// DOCUMENTATION GENERATION
+model Documentation {
+    id        String            @id @default(ulid())
+    projectId String            @unique
+    type      DocumentationType @default(COMPREHENSIVE)
 
-// ============================================
-// NOTES:
-// ============================================
-// 1. Vector embeddings are stored in Qdrant, not in Prisma
-// 2. RAGIndex.collectionName references the Qdrant collection
-// 3. All timestamps use DateTime for consistency
-// 4. Soft deletes implemented where appropriate (deletedAt)
-// 5. Comprehensive indexes for query performance
-// 6. Json type used for flexible, complex data structures
-// 7. Cascade deletes ensure data integrity
-// 8. All tables have audit fields (createdAt, updatedAt)
+    // Generated Content Sections
+    productOverview       String? // What the product is, problems it solves
+    coreFeatures          Json? // Array of feature descriptions with details
+    technicalArchitecture String? // System architecture explanation
+    architectureDiagrams  Json? // Array of Mermaid diagrams (system, sequence, ERD)
+    dataModels            String? // Database schema documentation
+    apiReference          String? // API endpoint documentation
+    workflows             Json? // Workflow descriptions with sequence diagrams
+    useCases              Json? // Use case scenarios
+    techStack             Json? // Technology breakdown and explanations
+    securityFeatures      String? // Security documentation
+
+    // Metadata
+    generatedFrom String[] @default([]) // Sources: "prisma_schema", "api_routes", "codebase", "architecture"
+    wordCount     Int      @default(0) // Total word count
+    diagramCount  Int      @default(0) // Number of diagrams generated
+
+    // Relations
+    project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+    // Audit
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([projectId])
+    @@index([type])
+    @@map("documentations")
+}

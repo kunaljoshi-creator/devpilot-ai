@@ -193,10 +193,96 @@ body {
 
 /* Mermaid diagram container */
 .mermaid-container {
-  background: #0A0E27;
+  background: transparent;
   border-radius: 0.5rem;
   padding: 1rem;
-  overflow-x: auto;
+  overflow: visible;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.diagram-wrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  transition: transform 0.2s ease;
+  transform-origin: top left;
+}
+
+/* Mermaid SVG styling */
+.mermaid-container svg {
+  max-width: 100%;
+  height: auto;
+  background: transparent !important;
+}
+
+/* Mermaid text styling */
+.mermaid-container .nodeLabel,
+.mermaid-container .edgeLabel,
+.mermaid-container .cluster-label {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+}
+
+/* Mermaid node styling */
+.mermaid-container .node rect,
+.mermaid-container .node circle,
+.mermaid-container .node ellipse,
+.mermaid-container .node polygon {
+  fill: rgba(26, 31, 58, 0.9) !important;
+  stroke: #00E8FF !important;
+  stroke-width: 2px !important;
+}
+
+/* Mermaid edge/arrow styling */
+.mermaid-container .edgePath .path {
+  stroke: #00E8FF !important;
+  stroke-width: 2px !important;
+}
+
+.mermaid-container .arrowheadPath {
+  fill: #00E8FF !important;
+  stroke: #00E8FF !important;
+}
+
+/* Mermaid cluster styling */
+.mermaid-container .cluster rect {
+  fill: rgba(19, 22, 41, 0.8) !important;
+  stroke: #9D6CFF !important;
+  stroke-width: 2px !important;
+}
+
+/* Sequence diagram specific */
+.mermaid-container .actor {
+  fill: rgba(26, 31, 58, 0.9) !important;
+  stroke: #00E8FF !important;
+}
+
+.mermaid-container .messageLine0,
+.mermaid-container .messageLine1 {
+  stroke: #00E8FF !important;
+  stroke-width: 2px !important;
+}
+
+.mermaid-container .messageText {
+  fill: #ffffff !important;
+}
+
+/* ER diagram specific */
+.mermaid-container .entityBox {
+  fill: rgba(26, 31, 58, 0.9) !important;
+  stroke: #00E8FF !important;
+}
+
+/* Gantt chart specific */
+.mermaid-container .section0,
+.mermaid-container .section1,
+.mermaid-container .section2,
+.mermaid-container .section3 {
+  fill: rgba(26, 31, 58, 0.9) !important;
 }
 
 /* Code block enhancements */
@@ -216,5 +302,30 @@ pre::-webkit-scrollbar {
 pre::-webkit-scrollbar-thumb {
   background: rgba(0, 232, 255, 0.3);
   border-radius: 4px;
+}
+
+/* Dropdown menu animations */
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dropdown-enter {
+  animation: slide-down 0.2s ease-out;
+}
+
+/* Button hover effects */
+button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+button:not(:disabled):active {
+  transform: translateY(0);
 }
 
