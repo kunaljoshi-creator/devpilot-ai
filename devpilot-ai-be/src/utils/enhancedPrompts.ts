@@ -10,39 +10,62 @@ export interface PromptConfig {
 }
 
 /**
+ * Strict Mermaid Syntax Guidelines
+ * These rules ensure that all generated diagrams are 100% renderable.
+ */
+export const MERMAID_SYNTAX_GUIDELINES = `
+MERMAID SYNTAX RULES (CRITICAL):
+1. MANDATORY QUOTING FOR LABELS: Any node label containing parentheses (), colons :, commas ,, ampersands &, or spaces MUST be wrapped in double quotes.
+   - ✅ GOOD: Node1["Auth Service (email)"]
+   - ✅ GOOD: Srv["EC2 Auto Scaling (API & WS)"]
+   - ❌ BAD: Node1[Auth Service (email)]
+   - ❌ BAD: Srv[EC2 Auto Scaling (API & WS)]
+2. ER DIAGRAM ATTRIBUTES: In ER diagrams, attributes in a block {} MUST be on separate lines. DO NOT USE COMMAS to separate attributes.
+   - ✅ GOOD:
+     USER {
+       string id
+       string name
+     }
+   - ❌ BAD: USER { string id, string name }
+3. MANDATORY QUOTING FOR SUBGRAPHS: Always quote subgraph titles.
+   - ✅ GOOD: subgraph "AWS Region (us-east-1)"
+   - ❌ BAD: subgraph AWS Region (us-east-1)
+4. EDGE LABELS: Always use the |Label| syntax for flowcharts.
+   - ✅ GOOD: ID1 -->|Label| ID2
+   - ❌ BAD: ID1 --> ID2: Label
+5. NO SEMICOLONS: Do not use semicolons ; at the end of lines.
+6. CLOSURE: Every 'subgraph' MUST be closed with 'end'.
+7. IDs: Use simple alphanumeric IDs (e.g., A1, SrvComp). No special characters in IDs.
+`;
+
+/**
  * Enhanced System Architecture Prompt
  */
 export function getEnhancedSystemArchitecturePrompt(
   config: PromptConfig
 ): string {
-  const { userPrompt, context = "", minWords = 1500 } = config;
+  const { userPrompt, context = "" } = config;
 
-  return `You are an expert software architect creating comprehensive, professional product documentation.
+  return `You are a Senior Principal Software Architect. Your goal is to provide high-density, actionable technical specifications.
 
 USER REQUEST: ${userPrompt}
 
 ${context ? `CONTEXT FROM PREVIOUS COMPONENTS:\n${context}\n` : ""}
 
-TASK: Generate a detailed, professional system architecture document that reads like high-quality product documentation (similar to professional SaaS documentation).
+TASK: Generate a high-density system architecture document using a "point-wise" style. 
 
-REFERENCE STYLE (match this depth and professionalism):
+CRITICAL: Start DIRECTLY with technical specifications. Do NOT include any introductory filler, high-level summaries, or "Here is the documentation" style text. Every word must provide technical value.
+
+REFERENCE STYLE (Start immediately with technical data):
 ---
-## System Architecture Overview
-
-**[Product Name]** is built using a modern, scalable architecture designed to [specific goals like "handle millions of requests per day" or "provide real-time collaboration"]. The system follows [specific pattern like "microservices architecture" or "serverless-first approach"] principles to ensure [specific benefits like "independent scaling", "fault isolation", "rapid deployment"].
-
-### High-Level Architecture
-
-The system is organized into [X] distinct layers, each with specific responsibilities:
-
-**1. Presentation Layer**
-- **Technologies**: React 18 with TypeScript, TailwindCSS for styling, React Query for state management
-- **Purpose**: Provides responsive, real-time user interfaces accessible across web and mobile platforms
+## 1. Presentation Layer
+- **Technologies**: React 18 (TypeScript), TailwindCSS 3.4, TanStack Query v5
+- **Purpose**: Low-latency, real-time UI for global scale.
 - **Key Features**: 
-  - Server-side rendering (SSR) for optimal SEO and initial load performance
-  - Progressive Web App (PWA) capabilities for offline functionality
-  - Real-time updates via WebSocket connections
-- **Deployment**: Hosted on Vercel Edge Network for global CDN distribution
+  - Dynamic Island-style notification system via Framer Motion.
+  - Edge-optimized SSR using Next.js 14 App Router.
+  - Optimistic UI updates for 0ms perceived latency.
+- **Deployment**: Vercel Edge Runtime (Global Distribution).
 
 **2. API Gateway Layer**
 - **Technologies**: Kong API Gateway with rate limiting and authentication plugins
@@ -206,18 +229,19 @@ The system is designed to scale horizontally with the following strategies:
 ---
 
 REQUIREMENTS FOR YOUR RESPONSE:
-1. Match or exceed the depth and professionalism of the example above
-2. Use SPECIFIC technologies with versions (not "a database" - specify "PostgreSQL 15" or "MongoDB 6")
-3. Provide detailed justifications for all technology choices
-4. Include trade-offs and alternatives considered
-5. Reference previously generated components if context is provided
-6. Use clear markdown formatting with proper headings
-7. Include concrete performance metrics and numbers
-8. Aim for ${minWords}+ words for comprehensive coverage
-9. Be specific about deployment, scaling, and operational details
-10. Include security considerations throughout
+1. START IMMEDIATELY with the first technical section. NO intro paragraphs.
+2. Use a POINT-WISE format for all technical descriptions and justifications.
+3. Keep sentences short and punchy. Avoid long, dense paragraphs.
+4. Use SPECIFIC technologies with versions (e.g., "PostgreSQL 15" instead of "a database").
+5. Include at least 2-3 detailed Mermaid diagrams (Flowcharts, Sequence, or ERDs).
+6. Provide clear justifications for every choice in a list format.
+7. Use clear markdown formatting with proper headings.
+8. Include concrete performance metrics and security considerations.
+9. Focus on Technical Density. Quality of information > Word count.
 
-Generate the comprehensive system architecture documentation now:`;
+${MERMAID_SYNTAX_GUIDELINES}
+
+Generate the "Antigravity-style" comprehensive system architecture documentation now:`;
 }
 
 /**
@@ -226,28 +250,20 @@ Generate the comprehensive system architecture documentation now:`;
 export function getEnhancedAPIRoutesPrompt(config: PromptConfig): string {
   const { userPrompt, context = "" } = config;
 
-  return `Generate a comprehensive, production-ready REST API specification for: ${userPrompt}
+  return `Generate a high-density, production-ready REST API specification for: ${userPrompt}
 
 ${context ? `CONTEXT:\n${context}\n` : ""}
+
+CRITICAL: Start DIRECTLY with the API Route definitions. NO introductory text.
 
 REQUIREMENTS:
 - Generate at least 15-20 API endpoints covering ALL major functionality
 - Include complete CRUD operations for all entities
-- Add authentication/authorization endpoints
-- Include search, filter, and pagination endpoints
-- Add admin/management endpoints
-- Include webhook/callback endpoints if relevant
-
-For EACH endpoint, provide:
-- HTTP method (GET, POST, PUT, PATCH, DELETE)
-- Full path with parameters (e.g., /api/v1/users/:userId/posts)
-- Detailed description (2-3 sentences explaining what it does, when to use it)
-- Authentication requirements (public, requires auth, requires admin, etc.)
-- Request body schema with ALL fields, types, validation rules, examples
-- Response body schema with ALL fields, types, examples
-- Possible error codes (400, 401, 403, 404, 500) with descriptions
-- Rate limiting information
-- Example request and response
+- For EACH endpoint, provide:
+  - HTTP method, path, and clear technical purpose.
+  - Authentication levels (e.g., "Bearer JWT", "Admin only").
+  - Precise request/response schemas with types and examples.
+  - Specific error codes and rate limit policies (e.g., 60 req/min).
 
 EXAMPLE OF DESIRED DETAIL LEVEL:
 {
@@ -350,36 +366,17 @@ Generate comprehensive, production-ready API routes with the level of detail sho
 export function getEnhancedDatabaseSchemaPrompt(config: PromptConfig): string {
   const { userPrompt, context = "" } = config;
 
-  return `Generate a complete, production-ready database schema for: ${userPrompt}
+  return `Generate a high-density database schema for: ${userPrompt}
 
 ${context ? `CONTEXT (align with this):\n${context}\n` : ""}
 
-REQUIREMENTS:
-- Design at least 8-12 core tables covering all major entities
-- Include proper relationships (one-to-one, one-to-many, many-to-many with junction tables)
-- Use appropriate data types with specific sizes
-- Include comprehensive indexes for performance
-- Add proper constraints (UNIQUE, NOT NULL, CHECK, DEFAULT)
-- Include audit fields (createdAt, updatedAt, deletedAt for soft deletes)
-- Add foreign key constraints with ON DELETE and ON UPDATE actions
-- Include comments explaining table and column purposes
+CRITICAL: Start DIRECTLY with the table definitions. NO introductory text.
 
-For EACH table, provide:
-- Table name (plural, snake_case, e.g., "user_projects")
-- Purpose/description of the table
-- All columns with:
-  - Column name (snake_case)
-  - Data type (be specific: UUID, VARCHAR(255), INTEGER, BIGINT, TIMESTAMP WITH TIME ZONE, JSONB, etc.)
-  - Nullable (true/false)
-  - Primary key indicator
-  - Foreign key relationships with referenced table and column
-  - Default values
-  - Check constraints
-  - Description/purpose
-- Indexes (name, columns, unique, type: B-tree, GiST, GIN, etc.)
-- Unique constraints
-- Check constraints
-- Triggers (if any)
+REQUIREMENTS:
+- Design 8-12 core tables covering all entities.
+- Include proper relationships, indexes, and constraints.
+- Provide audit fields (createdAt, updatedAt) and JSONB where relevant.
+- For EACH table, define: table name (plural), purpose, columns (types, defaults, nullability), indexes, and constraints.
 
 EXAMPLE OF DESIRED DETAIL:
 {
@@ -495,4 +492,127 @@ RELATIONSHIPS TO INCLUDE:
 Generate a complete, production-ready database schema with this level of detail:`;
 }
 
-// Add more enhanced prompt functions for other components...
+/**
+ * Enhanced Real-Time Communication Prompt
+ */
+export function getEnhancedRealTimePrompt(config: PromptConfig): string {
+  const { userPrompt, context = "" } = config;
+
+  return `Generate high-density real-time communication specifications for: ${userPrompt}
+
+${context ? `CONTEXT:\n${context}\n` : ""}
+
+CRITICAL: Start DIRECTLY with the real-time tech stack. NO introductory text.
+
+REQUIREMENTS:
+1. Define the WebSocket strategy (e.g., Socket.io, raw WS, MQTT).
+2. Specify pub/sub mechanisms and message brokers (e.g., Redis Streams, RabbitMQ).
+3. Detail message schemas (event types, payload structures).
+4. Address presence management and reconnection logic.
+5. Provide specific performance metrics (e.g., <20ms latency).
+6. Include a Mermaid sequence diagram for a core real-time flow.
+`;
+}
+
+/**
+ * Enhanced Security Architecture Prompt
+ */
+export function getEnhancedSecurityPrompt(config: PromptConfig): string {
+  const { userPrompt, context = "" } = config;
+
+  return `Generate a high-density security architecture specification for: ${userPrompt}
+
+${context ? `CONTEXT:\n${context}\n` : ""}
+
+CRITICAL: Start DIRECTLY with the authentication/authorization strategy.
+
+REQUIREMENTS:
+1. Detail AuthN/AuthZ protocols (OIDC, OAuth2, RBAC/ABAC).
+2. Specify encryption-at-rest and in-transit (AES-256, TLS 1.3).
+3. Define secrets management (AWS Secrets Manager, Vault).
+4. Address common threats (OWASP Top 10) with specific mitigations.
+5. Include data sovereignty and compliance details (GDPR, SOC2).
+`;
+}
+
+/**
+ * Enhanced Scalability & Performance Prompt
+ */
+export function getEnhancedScalabilityPrompt(config: PromptConfig): string {
+  const { userPrompt, context = "" } = config;
+
+  return `Generate high-density scalability and performance specifications for: ${userPrompt}
+
+${context ? `CONTEXT:\n${context}\n` : ""}
+
+CRITICAL: Start DIRECTLY with horizontal/vertical scaling strategies.
+
+REQUIREMENTS:
+1. Define load balancing layers (L4/L7, Global Server Load Balancing).
+2. Specify caching tiers (L1 local, L2 distributed, L3 edge).
+3. Address database optimization (Read replicas, Sharding, Partitioning).
+4. Provide target SLA/SLOs (Uptime, P99 Latency).
+5. Specify bottleneck mitigations (Circuit breakers, Bulkheads).
+`;
+}
+
+/**
+ * Enhanced Deployment Strategy Prompt
+ */
+export function getEnhancedDeploymentPrompt(config: PromptConfig): string {
+  const { userPrompt, context = "" } = config;
+
+  return `Generate a high-density deployment and infrastructure strategy for: ${userPrompt}
+
+${context ? `CONTEXT:\n${context}\n` : ""}
+
+CRITICAL: Start DIRECTLY with the infrastructure-as-code (IaC) choices.
+
+REQUIREMENTS:
+1. Define the cloud/hybrid infrastructure (AWS/GCP/Azure/Private).
+2. Specify orchestration layers (Kubernetes, ECS, Serverless).
+3. Detail CI/CD pipeline stages (Build, Test, Scan, Deploy).
+4. Address DR (Disaster Recovery) and Multi-region strategy.
+5. Focus on observability (Prometheus, Grafana, OpenTelemetry).
+`;
+}
+
+/**
+ * Enhanced Implementation Plan Prompt
+ */
+export function getEnhancedImplementationPlanPrompt(
+  config: PromptConfig
+): string {
+  const { userPrompt, context = "" } = config;
+
+  return `Generate a high-density, multi-phase technical implementation plan for: ${userPrompt}
+
+${context ? `CONTEXT:\n${context}\n` : ""}
+
+CRITICAL: Start DIRECTLY with Phase 1. NO introductory roadmap text.
+
+REQUIREMENTS:
+1. Define 3-4 distinct technical phases (e.g., MVP Core, Advanced Features, Scale/Optimization).
+2. For each phase, list specific technical milestones and deliverables.
+3. Identify critical path dependencies.
+4. Provide estimated development effort and complexity per phase.
+`;
+}
+
+/**
+ * Enhanced Product Overview Prompt
+ */
+export function getEnhancedProductOverviewPrompt(config: PromptConfig): string {
+  const { userPrompt } = config;
+
+  return `Generate a high-density, technical product overview for: ${userPrompt}
+
+CRITICAL: Start DIRECTLY with the Product Value Proposition.
+
+REQUIREMENTS:
+1. Technical Product Vision (Engineering-first perspective).
+2. Core Technical Pillar list (The 4-5 major technical problems being solved).
+3. User Persona technical requirements (What do they actually need from the system?).
+4. High-level feature-to-technology mapping.
+`;
+}

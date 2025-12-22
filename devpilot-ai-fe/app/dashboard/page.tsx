@@ -32,21 +32,10 @@ export default function Dashboard() {
   const [darkMode, setDarkMode] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [outputMode, setOutputMode] = useState<"prompt" | "output">("prompt");
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set([
-      "architecture",
-      "api",
-      "database",
-      "diagrams",
-      "structure",
-      "code",
-    ])
-  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [architectureData, setArchitectureData] =
     useState<ArchitectureResponse | null>(null);
-  const [useStreaming, setUseStreaming] = useState(true);
   const [streamingProgress, setStreamingProgress] = useState(0);
   const [streamingMessage, setStreamingMessage] = useState("");
   // Note: selectedComponents is kept for compatibility but not used in step-by-step flow
@@ -56,11 +45,6 @@ export default function Dashboard() {
   const [generationSteps, setGenerationSteps] = useState<GenerationStep[]>([]);
   const [currentStep, setCurrentStep] = useState(0);
   const [totalSteps, setTotalSteps] = useState(0);
-  const [availableComponents, setAvailableComponents] = useState<
-    Set<ArchitectureComponent>
-  >(new Set(ALL_COMPONENTS.filter((c) => c !== "systemArchitecture")));
-  const [generatingComponent, setGeneratingComponent] =
-    useState<ArchitectureComponent | null>(null);
 
   // Check for prompt from URL params
   useEffect(() => {
@@ -73,14 +57,14 @@ export default function Dashboard() {
     }
   }, []);
 
-  const toggleSection = (section: string) => {
-    const newSet = new Set(expandedSections);
-    if (newSet.has(section)) {
-      newSet.delete(section);
-    } else {
-      newSet.add(section);
-    }
-    setExpandedSections(newSet);
+  const handleReset = () => {
+    setPrompt("");
+    setArchitectureData(null);
+    setOutputMode("prompt");
+    setError(null);
+    setStreamingProgress(0);
+    setStreamingMessage("");
+    setGenerationSteps([]);
   };
 
   const handleGenerate = async () => {
@@ -94,9 +78,10 @@ export default function Dashboard() {
     setError(null);
     setOutputMode("output");
     setStreamingProgress(0);
-    setStreamingMessage("");
+    setStreamingMessage("Starting generation...");
     setCurrentStep(0);
-    setTotalSteps(1);
+    setTotalSteps(0);
+    setGenerationSteps([]);
 
     // Initialize empty architecture data
     const initialData: ArchitectureResponse = {
@@ -109,152 +94,75 @@ export default function Dashboard() {
     };
     setArchitectureData(initialData);
 
-    // Reset available components (all except systemArchitecture which we generate first)
-    setAvailableComponents(
-      new Set(ALL_COMPONENTS.filter((c) => c !== "systemArchitecture"))
-    );
-
-    // Step 1: Always generate System Architecture first
     try {
-      setGeneratingComponent("systemArchitecture");
-      setStreamingMessage("Generating System Architecture...");
-      setStreamingProgress(10);
-
-      const systemArch = await generateComponent("systemArchitecture", prompt);
-
-      // Initialize architecture data with system architecture
-      const initialData: ArchitectureResponse = {
-        systemArchitecture: systemArch,
-        apiRoutes: [],
-        databaseSchema: { tables: [], relationships: [] },
-        mermaidDiagrams: [],
-        fileStructure: { root: "project", directories: [], files: [] },
-        backendCode: [],
-      };
-
-      setArchitectureData(initialData);
-
-      setStreamingProgress(100);
-      setStreamingMessage(
-        "System Architecture generated! Choose what to generate next."
-      );
-      showToast("System Architecture generated successfully!", "success");
-
-      // Mark systemArchitecture as completed
-      setGenerationSteps([
+      await streamArchitecture(
+        { prompt, selectedComponents: Array.from(selectedComponents) },
         {
-          component: "systemArchitecture",
-          status: "completed",
-          stepNumber: 1,
-          message: "System Architecture complete",
-        },
-      ]);
-    } catch (err: any) {
-      const errorMessage =
-        err?.message || "Failed to generate system architecture";
-      setError(errorMessage);
-      showToast(errorMessage, "error");
-      setOutputMode("prompt");
-    } finally {
-      setLoading(false);
-      setGeneratingComponent(null);
-    }
-  };
-
-  const handleGenerateNextComponent = async (
-    component: ArchitectureComponent
-  ) => {
-    if (!architectureData || generatingComponent) return;
-
-    setGeneratingComponent(component);
-    setLoading(true);
-    setError(null);
-
-    try {
-      setStreamingMessage(`Generating ${COMPONENT_LABELS[component]}...`);
-
-      const result = await generateComponent(
-        component,
-        prompt,
-        architectureData
-      );
-
-      // Update architecture data with new component
-      setArchitectureData((prev) => {
-        if (!prev) return prev;
-        const updated = { ...prev };
-
-        switch (component) {
-          case "apiRoutes":
-            updated.apiRoutes = Array.isArray(result) ? result : [];
-            break;
-          case "databaseSchema":
-            updated.databaseSchema = result || {
-              tables: [],
-              relationships: [],
-            };
-            break;
-          case "mermaidDiagrams":
-            updated.mermaidDiagrams = Array.isArray(result) ? result : [];
-            break;
-          case "fileStructure":
-            updated.fileStructure = result || {
-              root: "project",
-              directories: [],
-              files: [],
-            };
-            break;
-          case "backendCode":
-            updated.backendCode = Array.isArray(result) ? result : [];
-            break;
-        }
-
-        return updated;
-      });
-
-      // Remove from available components
-      setAvailableComponents((prev) => {
-        const newSet = new Set(prev);
-        newSet.delete(component);
-        return newSet;
-      });
-
-      // Update generation steps
-      setGenerationSteps((prev) => {
-        const existing = prev.find((s) => s.component === component);
-        if (existing) {
-          return prev.map((s) =>
-            s.component === component
-              ? {
-                  ...s,
-                  status: "completed" as const,
-                  message: `${component} complete`,
-                }
-              : s
-          );
-        }
-        return [
-          ...prev,
-          {
-            component,
-            status: "completed" as const,
-            stepNumber: prev.length + 1,
-            message: `${component} complete`,
+          onSystemArchitecture: (data) => {
+            setArchitectureData((prev) =>
+              prev ? { ...prev, systemArchitecture: data } : prev
+            );
           },
-        ];
-      });
-
-      showToast(
-        `${COMPONENT_LABELS[component]} generated successfully!`,
-        "success"
+          onApiRoutes: (data) => {
+            setArchitectureData((prev) =>
+              prev ? { ...prev, apiRoutes: data } : prev
+            );
+          },
+          onDatabaseSchema: (data) => {
+            setArchitectureData((prev) =>
+              prev ? { ...prev, databaseSchema: data } : prev
+            );
+          },
+          onMermaidDiagrams: (data) => {
+            setArchitectureData((prev) =>
+              prev ? { ...prev, mermaidDiagrams: data } : prev
+            );
+          },
+          onProgress: (progress, message, step, total) => {
+            setStreamingProgress(progress);
+            if (message) setStreamingMessage(message);
+            if (step) setCurrentStep(step);
+            if (total) setTotalSteps(total);
+          },
+          onStepComplete: (component, step, total) => {
+            setGenerationSteps((prev) => {
+              const existing = prev.find((s) => s.component === component);
+              if (existing) {
+                return prev.map((s) =>
+                  s.component === component ? { ...s, status: "completed" } : s
+                );
+              }
+              return [
+                ...prev,
+                {
+                  component: component as ArchitectureComponent,
+                  status: "completed",
+                  stepNumber: step,
+                  message: `${component} complete`,
+                },
+              ];
+            });
+          },
+          onComplete: (fullResponse) => {
+            setArchitectureData(fullResponse);
+            setLoading(false);
+            setStreamingProgress(100);
+            setStreamingMessage("Architecture generation complete!");
+            showToast("Architecture generated successfully!", "success");
+          },
+          onError: (err) => {
+            setError(err);
+            showToast(err, "error");
+            setLoading(false);
+          },
+        }
       );
     } catch (err: any) {
-      const errorMessage = err?.message || `Failed to generate ${component}`;
+      const errorMessage = err?.message || "Failed to generate architecture";
       setError(errorMessage);
       showToast(errorMessage, "error");
     } finally {
-      setLoading(false);
-      setGeneratingComponent(null);
+      // setLoading(false) is handled in onComplete/onError/catch
     }
   };
 
@@ -298,15 +206,11 @@ export default function Dashboard() {
               onGenerate={handleGenerate}
               loading={loading}
               error={error}
-              useStreaming={useStreaming}
-              setUseStreaming={setUseStreaming}
               selectedComponents={selectedComponents}
               setSelectedComponents={setSelectedComponents}
             />
           ) : (
             <OutputMode
-              expandedSections={expandedSections}
-              toggleSection={toggleSection}
               architectureData={architectureData}
               loading={loading}
               error={error}
@@ -314,13 +218,9 @@ export default function Dashboard() {
               onCopyAll={handleCopyAll}
               streamingProgress={streamingProgress}
               streamingMessage={streamingMessage}
-              useStreaming={useStreaming}
               generationSteps={generationSteps}
               currentStep={currentStep}
               totalSteps={totalSteps}
-              availableComponents={availableComponents}
-              generatingComponent={generatingComponent}
-              onGenerateNextComponent={handleGenerateNextComponent}
             />
           )}
         </main>

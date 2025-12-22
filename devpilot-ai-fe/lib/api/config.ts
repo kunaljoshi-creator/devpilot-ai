@@ -5,7 +5,7 @@ export const API_BASE_URL =
 export const API_ENDPOINTS = {
   ARCHITECTURE: {
     GENERATE: `${API_BASE_URL}/api/architecture/generate`,
-    STREAM: `${API_BASE_URL}/api/architecture/stream`,
+    STREAM: `${API_BASE_URL}/api/architecture/enhanced`,
     ENHANCED: `${API_BASE_URL}/api/architecture/enhanced`,
   },
   REPO: {
@@ -38,7 +38,8 @@ export const API_ENDPOINTS = {
   },
   DOCUMENTATION: {
     GENERATE: `${API_BASE_URL}/api/documentation/generate`,
-    GET: (projectId: string) => `${API_BASE_URL}/api/documentation/${projectId}`,
+    GET: (projectId: string) =>
+      `${API_BASE_URL}/api/documentation/${projectId}`,
     UPDATE: (id: string) => `${API_BASE_URL}/api/documentation/${id}`,
     DELETE: (id: string) => `${API_BASE_URL}/api/documentation/${id}`,
     EXPORT: (id: string) => `${API_BASE_URL}/api/documentation/${id}/export`,

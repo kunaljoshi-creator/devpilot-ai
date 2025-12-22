@@ -1,12 +1,18 @@
-import { API_ENDPOINTS, API_BASE_URL, handleApiResponse } from './config';
+import { API_ENDPOINTS, API_BASE_URL, handleApiResponse } from "./config";
 
-export type ArchitectureComponent = 
-  | 'systemArchitecture'
-  | 'apiRoutes'
-  | 'databaseSchema'
-  | 'mermaidDiagrams'
-  | 'fileStructure'
-  | 'backendCode';
+export type ArchitectureComponent =
+  | "systemArchitecture"
+  | "apiRoutes"
+  | "databaseSchema"
+  | "mermaidDiagrams"
+  | "fileStructure"
+  | "backendCode"
+  | "productOverview"
+  | "realTimeCommunication"
+  | "securityArchitecture"
+  | "scalabilityPerformance"
+  | "deploymentStrategy"
+  | "implementationPlan";
 
 export interface ArchitectureRequest {
   prompt: string;
@@ -20,6 +26,13 @@ export interface ArchitectureResponse {
   mermaidDiagrams: MermaidDiagram[];
   fileStructure: FileStructure;
   backendCode: BackendCodeTemplate[];
+  projectName?: string;
+  productOverview?: string;
+  realTimeCommunication?: string;
+  securityArchitecture?: string;
+  scalabilityPerformance?: string;
+  deploymentStrategy?: string;
+  implementationPlan?: string;
 }
 
 export interface ApiRoute {
@@ -63,11 +76,11 @@ export interface Index {
 export interface Relationship {
   from: string;
   to: string;
-  type: 'one-to-one' | 'one-to-many' | 'many-to-many';
+  type: "one-to-one" | "one-to-many" | "many-to-many";
 }
 
 export interface MermaidDiagram {
-  type: 'flowchart' | 'er' | 'sequence' | 'class';
+  type: "flowchart" | "er" | "sequence" | "class";
   content: string;
   title: string;
 }
@@ -104,9 +117,9 @@ export async function generateArchitecture(
   request: ArchitectureRequest
 ): Promise<ArchitectureResponse> {
   const response = await fetch(API_ENDPOINTS.ARCHITECTURE.GENERATE, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     },
     body: JSON.stringify(request),
   });
@@ -122,20 +135,27 @@ export async function generateComponent(
   prompt: string,
   existingData?: Partial<ArchitectureResponse>
 ): Promise<any> {
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3006';
-  const response = await fetch(`${API_BASE_URL}/api/architecture/generate-component`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      component,
-      prompt,
-      existingData,
-    }),
-  });
+  const API_BASE_URL =
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:3006";
+  const response = await fetch(
+    `${API_BASE_URL}/api/architecture/generate-component`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        component,
+        prompt,
+        existingData,
+      }),
+    }
+  );
 
-  const result = await handleApiResponse<{ success: boolean; component: string; data: any }>(response);
+  const result = await handleApiResponse<{
+    success: boolean;
+    component: string;
+    data: any;
+  }>(response);
   return result.data;
 }
-

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { GEMINI_API_KEY, GEMINI_MODEL } from "../config";
 import { ArchitectureRequest, ArchitectureComponent } from "../interfaces";
 import { logger } from "../utils/logger";
+import { MERMAID_SYNTAX_GUIDELINES } from "../utils/enhancedPrompts";
 
 // Get API key and clean it
 function getApiKey(): string {
@@ -261,6 +262,8 @@ For each diagram:
 - Include all major components
 - Use descriptive labels
 - Ensure the content is valid Mermaid code that can be rendered
+
+${MERMAID_SYNTAX_GUIDELINES}
 
 Generate complete, valid Mermaid diagrams.`;
 

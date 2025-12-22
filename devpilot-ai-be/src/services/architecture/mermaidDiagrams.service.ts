@@ -2,6 +2,7 @@ import { generateJSON } from "../llm.service";
 import { logger } from "../../utils/logger";
 import { MermaidDiagram } from "../../interfaces";
 import { SYSTEM_INSTRUCTION } from "./constants";
+import { MERMAID_SYNTAX_GUIDELINES } from "../../utils/enhancedPrompts";
 
 export class MermaidDiagramsService {
   public async generate(prompt: string): Promise<MermaidDiagram[]> {
@@ -95,7 +96,11 @@ RETURN FORMAT (EXACT STRUCTURE):
   }
 ]
 
-Generate comprehensive, professional Mermaid diagrams. Return ONLY the JSON array with no additional text.`;
+Generate comprehensive, professional Mermaid diagrams. 
+
+${MERMAID_SYNTAX_GUIDELINES}
+
+Return ONLY the JSON array with no additional text.`;
 
     const schema = {
       type: "array",

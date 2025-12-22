@@ -74,11 +74,23 @@ export function exportArchitecture(
 
   if (format === "markdown") {
     content = generateMarkdownExport(data);
-    filename = `architecture-${Date.now()}.md`;
+    const baseName = data.projectName
+      ? data.projectName
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "")
+      : "architecture";
+    filename = `${baseName}-${Date.now()}.md`;
     mimeType = "text/markdown";
   } else {
     content = JSON.stringify(data, null, 2);
-    filename = `architecture-${Date.now()}.json`;
+    const baseName = data.projectName
+      ? data.projectName
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "")
+      : "architecture";
+    filename = `${baseName}-${Date.now()}.json`;
     mimeType = "application/json";
   }
 

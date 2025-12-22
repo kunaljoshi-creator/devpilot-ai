@@ -8,8 +8,6 @@ interface PromptModeProps {
   onGenerate: () => void;
   loading: boolean;
   error: string | null;
-  useStreaming: boolean;
-  setUseStreaming: (value: boolean) => void;
   selectedComponents: Set<any>;
   setSelectedComponents: (components: Set<any>) => void;
 }
@@ -23,8 +21,6 @@ export function PromptMode({
   onGenerate,
   loading,
   error,
-  useStreaming,
-  setUseStreaming,
   selectedComponents,
   setSelectedComponents,
 }: PromptModeProps) {
@@ -60,45 +56,10 @@ export function PromptMode({
           <div className="flex items-center gap-2 text-white/60 text-sm">
             <span>💡</span>
             <span>
-              System Architecture will be generated first, then you can choose which components to generate next.
+              System Architecture will be generated first, then you can choose
+              which components to generate next.
             </span>
           </div>
-        </div>
-
-        {/* Streaming Toggle */}
-        <div className="mb-6 flex items-center justify-between p-4 glass rounded-lg border border-white/10">
-          <div className="flex items-center gap-3">
-            {useStreaming ? (
-              <Zap className="w-5 h-5 text-[#00E8FF]" />
-            ) : (
-              <ZapOff className="w-5 h-5 text-white/60" />
-            )}
-            <div>
-              <div className="text-white font-semibold text-sm">
-                Streaming Mode
-              </div>
-              <div className="text-white/60 text-xs">
-                {useStreaming
-                  ? "Real-time updates as AI generates"
-                  : "Wait for complete response"}
-              </div>
-            </div>
-          </div>
-          <button
-            onClick={() => setUseStreaming(!useStreaming)}
-            disabled={loading}
-            className={`relative w-14 h-8 rounded-full transition-all ${
-              useStreaming
-                ? "bg-gradient-to-r from-[#00E8FF] to-[#9D6CFF]"
-                : "bg-white/20"
-            } disabled:opacity-50`}
-          >
-            <div
-              className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full transition-transform ${
-                useStreaming ? "translate-x-6" : "translate-x-0"
-              }`}
-            />
-          </button>
         </div>
 
         <button
@@ -109,12 +70,12 @@ export function PromptMode({
           {loading ? (
             <>
               <Loader2 className="w-5 h-5 animate-spin" />
-              Generating System Architecture...
+              Generating Architecture...
             </>
           ) : (
             <>
               <Zap className="w-5 h-5" />
-              Generate System Architecture
+              Generate Architecture
             </>
           )}
         </button>

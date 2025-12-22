@@ -1,11 +1,17 @@
 // ARCHITECTURE INTERFACES
-export type ArchitectureComponent = 
-  | 'systemArchitecture'
-  | 'apiRoutes'
-  | 'databaseSchema'
-  | 'mermaidDiagrams'
-  | 'fileStructure'
-  | 'backendCode';
+export type ArchitectureComponent =
+  | "systemArchitecture"
+  | "apiRoutes"
+  | "databaseSchema"
+  | "mermaidDiagrams"
+  | "fileStructure"
+  | "backendCode"
+  | "productOverview"
+  | "realTimeCommunication"
+  | "securityArchitecture"
+  | "scalabilityPerformance"
+  | "deploymentStrategy"
+  | "implementationPlan";
 
 export interface ArchitectureRequest {
   prompt: string;
@@ -14,8 +20,8 @@ export interface ArchitectureRequest {
     includeAuthentication?: boolean;
     includeCaching?: boolean;
     includeRateLimiting?: boolean;
-    preferredDatabase?: 'postgresql' | 'mysql' | 'mongodb' | 'sqlite';
-    preferredFramework?: 'express' | 'fastify' | 'nestjs' | 'koa';
+    preferredDatabase?: "postgresql" | "mysql" | "mongodb" | "sqlite";
+    preferredFramework?: "express" | "fastify" | "nestjs" | "koa";
   };
 }
 
@@ -26,12 +32,13 @@ export interface ArchitectureResponse {
   mermaidDiagrams: MermaidDiagram[];
   fileStructure: FileStructure;
   backendCode: BackendCodeTemplate[];
+  projectName?: string;
   securityConsiderations?: string[];
   deploymentNotes?: string;
 }
 
 export interface ApiRoute {
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   path: string;
   description: string;
   authentication?: boolean;
@@ -41,36 +48,48 @@ export interface ApiRoute {
   };
   requestBody?: {
     type: string;
-    properties: Record<string, {
-      type: string;
-      required: boolean;
-      description?: string;
-      example?: any;
-    }>;
+    properties: Record<
+      string,
+      {
+        type: string;
+        required: boolean;
+        description?: string;
+        example?: any;
+      }
+    >;
   };
   responseBody?: {
     successCode: number;
     errorCodes: number[];
     schema: {
       type: string;
-      properties: Record<string, {
-        type: string;
-        description?: string;
-        example?: any;
-      }>;
+      properties: Record<
+        string,
+        {
+          type: string;
+          description?: string;
+          example?: any;
+        }
+      >;
     };
   };
-  queryParams?: Record<string, {
-    type: string;
-    required: boolean;
-    description?: string;
-    example?: any;
-  }>;
-  pathParams?: Record<string, {
-    type: string;
-    description?: string;
-    example?: any;
-  }>;
+  queryParams?: Record<
+    string,
+    {
+      type: string;
+      required: boolean;
+      description?: string;
+      example?: any;
+    }
+  >;
+  pathParams?: Record<
+    string,
+    {
+      type: string;
+      description?: string;
+      example?: any;
+    }
+  >;
 }
 
 export interface DatabaseSchema {
@@ -103,20 +122,20 @@ export interface Column {
 export interface ForeignKey {
   table: string;
   column: string;
-  onDelete?: 'CASCADE' | 'SET NULL' | 'RESTRICT' | 'NO ACTION';
-  onUpdate?: 'CASCADE' | 'SET NULL' | 'RESTRICT' | 'NO ACTION';
+  onDelete?: "CASCADE" | "SET NULL" | "RESTRICT" | "NO ACTION";
+  onUpdate?: "CASCADE" | "SET NULL" | "RESTRICT" | "NO ACTION";
 }
 
 export interface Index {
   name: string;
   columns: string[];
   unique?: boolean;
-  type?: 'BTREE' | 'HASH' | 'GIN' | 'GIST';
+  type?: "BTREE" | "HASH" | "GIN" | "GIST";
 }
 
 export interface Constraint {
   name: string;
-  type: 'CHECK' | 'UNIQUE' | 'FOREIGN KEY' | 'PRIMARY KEY';
+  type: "CHECK" | "UNIQUE" | "FOREIGN KEY" | "PRIMARY KEY";
   definition: string;
   columns?: string[];
 }
@@ -128,8 +147,8 @@ export interface Relationship {
   to_table: string;
   to_column: string;
   type: "one-to-one" | "one-to-many" | "many-to-many";
-  on_delete?: 'CASCADE' | 'SET NULL' | 'RESTRICT' | 'NO ACTION';
-  on_update?: 'CASCADE' | 'SET NULL' | 'RESTRICT' | 'NO ACTION';
+  on_delete?: "CASCADE" | "SET NULL" | "RESTRICT" | "NO ACTION";
+  on_update?: "CASCADE" | "SET NULL" | "RESTRICT" | "NO ACTION";
 }
 
 export interface DatabaseEnum {
@@ -189,7 +208,7 @@ export interface ValidationError {
   code: string;
 }
 
-export interface ApiError {
+export interface ArchitectureApiError {
   statusCode: number;
   message: string;
   errors?: ValidationError[];
@@ -200,7 +219,7 @@ export interface PaginationParams {
   page?: number;
   limit?: number;
   sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
+  sortOrder?: "asc" | "desc";
 }
 
 export interface PaginatedResponse<T> {

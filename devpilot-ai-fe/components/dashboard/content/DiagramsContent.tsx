@@ -72,8 +72,8 @@ export function DiagramsContent({ data }: DiagramsContentProps) {
           <MermaidDiagram
             key={i}
             content={content}
-            title={diagram.title || `Diagram ${i + 1}`}
-            type={diagram.type || "flowchart"}
+            title={diagram.title}
+            type={diagram.type}
           />
         );
       })}

@@ -3,6 +3,7 @@ import { generateObject, generateText } from "ai";
 import { z } from "zod";
 import { GEMINI_API_KEY, GEMINI_MODEL } from "../config";
 import { logger } from "../utils/logger";
+import { MERMAID_SYNTAX_GUIDELINES } from "../utils/enhancedPrompts";
 
 // SYSTEM INSTRUCTION FOR DOCUMENTATION GENERATION
 const DOCUMENTATION_SYSTEM_INSTRUCTION = `You are an expert technical writer and software architect.
@@ -33,7 +34,9 @@ function createGoogleModel() {
   const apiKey = getApiKey();
   if (!apiKey || apiKey === "") {
     logger.error("GEMINI_API_KEY is not configured");
-    throw new Error("GEMINI_API_KEY is not configured. Please set it in your .env file.");
+    throw new Error(
+      "GEMINI_API_KEY is not configured. Please set it in your .env file."
+    );
   }
 
   // Set environment variable for AI SDK (it may check this)
@@ -45,21 +48,26 @@ function createGoogleModel() {
     const model = google(GEMINI_MODEL || "gemini-1.5-flash", {
       apiKey: apiKey,
     });
-    
+
     if (!model) {
       throw new Error("Failed to create Google model instance");
     }
-    
+
     return model;
   } catch (error: any) {
-    logger.error({ 
-      error: error?.message || error,
-      hasApiKey: !!apiKey,
-      apiKeyLength: apiKey?.length || 0,
-      model: GEMINI_MODEL || "gemini-1.5-flash"
-    }, "Failed to create Google model");
+    logger.error(
+      {
+        error: error?.message || error,
+        hasApiKey: !!apiKey,
+        apiKeyLength: apiKey?.length || 0,
+        model: GEMINI_MODEL || "gemini-1.5-flash",
+      },
+      "Failed to create Google model"
+    );
     throw new Error(
-      `Failed to initialize Google AI model: ${error?.message || "Unknown error"}. Please check your GEMINI_API_KEY.`
+      `Failed to initialize Google AI model: ${
+        error?.message || "Unknown error"
+      }. Please check your GEMINI_API_KEY.`
     );
   }
 }
@@ -159,6 +167,8 @@ Create the following diagrams:
 2. Database ERD (erDiagram) - if database schema is available
 3. Request Flow Sequence (sequenceDiagram) - showing typical request/response flow
 
+${MERMAID_SYNTAX_GUIDELINES}
+
 Ensure all Mermaid syntax is valid and renders correctly.`;
 
   const result = await generateObject({
@@ -197,6 +207,8 @@ For each workflow, create:
 - Name and description
 - Mermaid sequence diagram showing the flow
 - Step-by-step explanation
+
+${MERMAID_SYNTAX_GUIDELINES}
 
 Use proper Mermaid sequenceDiagram syntax.`;
 
@@ -425,40 +437,50 @@ export async function generateDocumentationFromPrompt(
         capabilities: z.array(z.string()),
       })
     ),
-    technicalArchitecture: z.string().describe("Technical architecture details"),
-    architectureDiagrams: z.array(
-      z.object({
-        title: z.string(),
-        description: z.string(),
-        code: z.string().describe("Mermaid diagram code"),
-      })
-    ).optional(),
+    technicalArchitecture: z
+      .string()
+      .describe("Technical architecture details"),
+    architectureDiagrams: z
+      .array(
+        z.object({
+          title: z.string(),
+          description: z.string(),
+          code: z.string().describe("Mermaid diagram code"),
+        })
+      )
+      .optional(),
     dataModels: z.string().optional(),
     apiReference: z.string().optional(),
-    workflows: z.array(
-      z.object({
-        name: z.string(),
-        description: z.string(),
-        diagram: z.string().describe("Mermaid sequence diagram"),
-      })
-    ).optional(),
-    useCases: z.array(
-      z.object({
-        title: z.string(),
-        scenario: z.string(),
-      })
-    ).optional(),
-    techStack: z.array(
-      z.object({
-        category: z.string(),
-        technologies: z.array(
-          z.object({
-            name: z.string(),
-            purpose: z.string(),
-          })
-        ),
-      })
-    ).optional(),
+    workflows: z
+      .array(
+        z.object({
+          name: z.string(),
+          description: z.string(),
+          diagram: z.string().describe("Mermaid sequence diagram"),
+        })
+      )
+      .optional(),
+    useCases: z
+      .array(
+        z.object({
+          title: z.string(),
+          scenario: z.string(),
+        })
+      )
+      .optional(),
+    techStack: z
+      .array(
+        z.object({
+          category: z.string(),
+          technologies: z.array(
+            z.object({
+              name: z.string(),
+              purpose: z.string(),
+            })
+          ),
+        })
+      )
+      .optional(),
     securityFeatures: z.string().optional(),
   });
 
@@ -532,10 +554,20 @@ export async function generateDocumentationFromPrompt(
   const systemPrompt = `${DOCUMENTATION_SYSTEM_INSTRUCTION}
 
 Based on the user's description, generate comprehensive documentation. 
-${options?.includeDiagrams !== false ? "Include Mermaid diagrams where appropriate." : ""}
+${
+  options?.includeDiagrams !== false
+    ? "Include Mermaid diagrams where appropriate."
+    : ""
+}
 ${options?.includeUseCases !== false ? "Include realistic use cases." : ""}
 ${options?.includeWorkflows !== false ? "Include workflow diagrams." : ""}
-${options?.includeTechStack !== false ? "Include technology stack information." : ""}
+${
+  options?.includeTechStack !== false
+    ? "Include technology stack information."
+    : ""
+}
+
+${MERMAID_SYNTAX_GUIDELINES}
 
 Be creative and detailed. Generate realistic, professional documentation that could be used for a real product.`;
 
@@ -547,8 +579,11 @@ Generate comprehensive, professional documentation that includes all relevant se
 
   try {
     const model = createGoogleModel();
-    logger.debug({ type, modelName: GEMINI_MODEL || "gemini-1.5-flash" }, "Creating Google model for documentation generation");
-    
+    logger.debug(
+      { type, modelName: GEMINI_MODEL || "gemini-1.5-flash" },
+      "Creating Google model for documentation generation"
+    );
+
     const result = await generateObject({
       model,
       schema,
@@ -556,21 +591,32 @@ Generate comprehensive, professional documentation that includes all relevant se
       prompt: userPromptText,
     });
 
-    logger.info({ type, hasResult: !!result.object }, "Generated documentation from prompt");
+    logger.info(
+      { type, hasResult: !!result.object },
+      "Generated documentation from prompt"
+    );
     return result.object;
   } catch (error: any) {
-    logger.error({ 
-      error: error?.message || error,
-      errorName: error?.name,
-      type,
-      promptLength: userPrompt.length
-    }, "Failed to generate documentation from prompt");
-    
+    logger.error(
+      {
+        error: error?.message || error,
+        errorName: error?.name,
+        type,
+        promptLength: userPrompt.length,
+      },
+      "Failed to generate documentation from prompt"
+    );
+
     // Provide more helpful error messages
-    if (error?.name === "AI_LoadAPIKeyError" || error?.message?.includes("API key")) {
-      throw new Error("GEMINI_API_KEY is not configured or invalid. Please check your .env file.");
+    if (
+      error?.name === "AI_LoadAPIKeyError" ||
+      error?.message?.includes("API key")
+    ) {
+      throw new Error(
+        "GEMINI_API_KEY is not configured or invalid. Please check your .env file."
+      );
     }
-    
+
     throw error;
   }
 }

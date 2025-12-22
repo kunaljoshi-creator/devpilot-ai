@@ -8,6 +8,7 @@ import {
   BackendCodeTemplate,
 } from "../interfaces";
 import { logger } from "../utils/logger";
+import { MERMAID_SYNTAX_GUIDELINES } from "../utils/enhancedPrompts";
 
 const SYSTEM_INSTRUCTION = `You are an expert software architect working at a top-tier SaaS company. 
 Generate comprehensive, production-ready system architectures that are:
@@ -396,6 +397,8 @@ IMPORTANT FORMATTING RULES:
 - The "content" field must contain valid Mermaid syntax
 - Use double quotes for all strings
 - Escape newlines in content as \\n
+
+${MERMAID_SYNTAX_GUIDELINES}
 
 Example of CORRECT format:
 [

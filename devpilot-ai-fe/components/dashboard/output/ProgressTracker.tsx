@@ -6,7 +6,6 @@ import { COMPONENT_LABELS } from "../constants";
 
 interface ProgressTrackerProps {
   loading: boolean;
-  useStreaming: boolean;
   streamingProgress: number;
   streamingMessage: string;
   generationSteps: GenerationStep[];
@@ -19,14 +18,13 @@ interface ProgressTrackerProps {
  */
 export function ProgressTracker({
   loading,
-  useStreaming,
   streamingProgress,
   streamingMessage,
   generationSteps,
   currentStep,
   totalSteps,
 }: ProgressTrackerProps) {
-  if (!loading || !useStreaming || generationSteps.length === 0) {
+  if (!loading || generationSteps.length === 0) {
     return null;
   }
 
@@ -58,21 +56,21 @@ export function ProgressTracker({
           <div
             key={step.component}
             className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
-              step.status === 'completed'
-                ? 'bg-green-500/10 border-green-500/30'
-                : step.status === 'in_progress'
-                ? 'bg-[#00E8FF]/10 border-[#00E8FF]/30'
-                : step.status === 'error'
-                ? 'bg-red-500/10 border-red-500/30'
-                : 'bg-white/5 border-white/10'
+              step.status === "completed"
+                ? "bg-green-500/10 border-green-500/30"
+                : step.status === "in_progress"
+                ? "bg-[#00E8FF]/10 border-[#00E8FF]/30"
+                : step.status === "error"
+                ? "bg-red-500/10 border-red-500/30"
+                : "bg-white/5 border-white/10"
             }`}
           >
             <div className="flex-shrink-0">
-              {step.status === 'completed' ? (
+              {step.status === "completed" ? (
                 <Check className="w-5 h-5 text-green-400" />
-              ) : step.status === 'in_progress' ? (
+              ) : step.status === "in_progress" ? (
                 <Loader2 className="w-5 h-5 text-[#00E8FF] animate-spin" />
-              ) : step.status === 'error' ? (
+              ) : step.status === "error" ? (
                 <AlertCircle className="w-5 h-5 text-red-400" />
               ) : (
                 <div className="w-5 h-5 rounded-full border-2 border-white/30" />
@@ -83,16 +81,14 @@ export function ProgressTracker({
                 {step.stepNumber}. {COMPONENT_LABELS[step.component]}
               </div>
               {step.message && (
-                <div className="text-white/60 text-xs mt-1">
-                  {step.message}
-                </div>
+                <div className="text-white/60 text-xs mt-1">{step.message}</div>
               )}
             </div>
             <div className="text-xs text-white/40">
-              {step.status === 'completed' && '✓'}
-              {step.status === 'in_progress' && '⟳'}
-              {step.status === 'error' && '✗'}
-              {step.status === 'pending' && '○'}
+              {step.status === "completed" && "✓"}
+              {step.status === "in_progress" && "⟳"}
+              {step.status === "error" && "✗"}
+              {step.status === "pending" && "○"}
             </div>
           </div>
         ))}

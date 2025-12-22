@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useId } from "react";
 import {
   Copy,
   Check,
@@ -10,7 +10,6 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { showToast } from "./Toast";
-import { Mermaid } from "mermaid";
 
 interface MermaidDiagramProps {
   content: string;
@@ -21,21 +20,25 @@ interface MermaidDiagramProps {
 // Global mermaid initialization flag
 let mermaidInitialized = false;
 
+/**
+ * Robust Mermaid Diagram rendering component
+ * Handles Mermaid v11+ with improved error handling and dark mode support
+ */
 export function MermaidDiagram({ content, title, type }: MermaidDiagramProps) {
+  console.log(`[Mermaid] Component Render: ${title || "No Title"}`);
   const [copied, setCopied] = useState(false);
   const [rendering, setRendering] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [isClient, setIsClient] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const diagramContainerRef = useRef<HTMLDivElement>(null);
-  const [diagramId] = useState(
-    () =>
-      `mermaid-${Date.now()}-${Math.random()
-        .toString(36)
-        .substr(2, 9)}-${Math.random().toString(36).substr(2, 5)}`
-  );
+  const reactId = useId();
 
-  // Clean and prepare Mermaid content
+  // Create a safe diagram ID that doesn't change between server and client
+  const diagramId = `mermaid-${reactId.replace(/:/g, "")}`;
+
+  // Clean and prepare Mermaid content with auto-correction for common syntax errors
   const cleanMermaidContent = (rawContent: string): string => {
     if (!rawContent) return "";
 
@@ -46,25 +49,102 @@ export function MermaidDiagram({ content, title, type }: MermaidDiagramProps) {
     cleaned = cleaned.replace(/^```\s*/i, "");
     cleaned = cleaned.replace(/\s*```$/i, "");
 
+    // --- AUTO-CORRECTION LOGIC ---
+
+    // 1. Fix ER Diagram attributes on one line: { string id, string name } -> split by comma
+    // Pattern: { attribute1, attribute2 } -> split by comma and put on new lines
+    cleaned = cleaned.replace(/\{([^{}]+)\}/g, (match, p1) => {
+      if (p1.includes(",") && !p1.includes("\n")) {
+        return (
+          "{\n      " +
+          p1
+            .split(",")
+            .map((s: string) => s.trim())
+            .filter((s: string) => s.length > 0)
+            .join("\n      ") +
+          "\n    }"
+        );
+      }
+      return match;
+    });
+
+    // 2. Auto-quote node labels containing special characters in square brackets []
+    // Pattern: NodeID[Label with (parentheses) or :colons] -> NodeID["Label with (parentheses) or :colons"]
+    cleaned = cleaned.replace(
+      /([a-zA-Z0-9_-]+)\[([^"\]\n]*[()&:, ][^"\]\n]*)\]/g,
+      '$1["$2"]'
+    );
+
+    // 3. Auto-quote node labels in rounded brackets ()
+    // Pattern: NodeID(Label with (parentheses) or :colons) -> NodeID("Label with (parentheses) or :colons")
+    cleaned = cleaned.replace(
+      /([a-zA-Z0-9_-]+)\(([^"\)\n]*[()&:, ][^"\)\n]*)\)/g,
+      '$1("$2")'
+    );
+
+    // 4. Auto-quote subgraph titles containing spaces or special characters if not already quoted
+    cleaned = cleaned.replace(
+      /^(\s*subgraph\s+)([^"\s\n][^"\n]*[\s\(\)][^"\n]*)$/gm,
+      '$1"$2"'
+    );
+
+    // 5. Fix incorrect edge labels: ID1 --> ID2: Label -> ID1 -->|Label| ID2
+    cleaned = cleaned.replace(
+      /([a-zA-Z0-9_-]+)\s*(-{2,}>|={2,}>)\s*([a-zA-Z0-9_-]+):\s*([^ \n][^ \n]*)/g,
+      "$1 $2| $4 | $3"
+    );
+
+    // 6. Fix edge labels with spaces/special chars in standard link: A -- Label --> B -> A -- "Label" --> B
+    cleaned = cleaned.replace(
+      /([a-zA-Z0-9_-]+)\s+(--|==)\s+([^"|\n]*[:,\(\)&\|][^"|\n\->]*)\s+(-->|==>)\s+([a-zA-Z0-9_-]+)/g,
+      '$1 $2 "$3" $4 $5'
+    );
+
+    // 7. Fix labels after link: A --> B: "Label" -> A -->|Label| B
+    cleaned = cleaned.replace(
+      /([a-zA-Z0-9_-]+)\s*(-->|==>)\s*([a-zA-Z0-9_-]+):\s*"([^"]+)"/g,
+      "$1 $2| $4 | $3"
+    );
+
+    // 8. Remove trailing semicolons which can cause parse errors
+    cleaned = cleaned.replace(/;\s*$/gm, "");
+
+    // 9. Fix style definitions with semicolons
+    cleaned = cleaned.replace(/^( style [^;]+);/gm, "$1");
+
+    // ----------------------------
+
     // Remove any leading/trailing whitespace
     cleaned = cleaned.trim();
 
     return cleaned;
   };
 
+  // Set isClient to true after mount to avoid hydration issues
   useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isClient) return;
+
     const renderMermaid = async () => {
-      if (!containerRef.current || !content?.trim()) {
+      const container = containerRef.current;
+      if (!container || !content?.trim()) {
+        console.log(
+          `[Mermaid] Skipping render: container=${!!container}, contentLen=${
+            content?.length || 0
+          }`
+        );
         setRendering(false);
         return;
       }
 
+      const cleanedContent = cleanMermaidContent(content);
+
       try {
         setRendering(true);
         setError(null);
-
-        // Clean the content
-        const cleanedContent = cleanMermaidContent(content);
 
         if (!cleanedContent) {
           setError("Empty diagram content");
@@ -72,39 +152,56 @@ export function MermaidDiagram({ content, title, type }: MermaidDiagramProps) {
           return;
         }
 
-        // Debug logging (can be removed in production)
-        console.log("Rendering Mermaid diagram:", {
-          diagramId,
-          contentLength: cleanedContent.length,
-          preview: cleanedContent.substring(0, 100),
-        });
+        console.log(`[Mermaid] Starting render process for ${diagramId}`);
 
         // Dynamically import mermaid
-        const mermaid = await import("mermaid");
+        console.log(`[Mermaid] Importing mermaid module...`);
+        const mermaidModule = await import("mermaid");
+        const mermaid = mermaidModule.default || (mermaidModule as any);
+        console.log(
+          `[Mermaid] Mermaid loaded. Keys:`,
+          Object.keys(mermaidModule)
+        );
 
-        // Initialize mermaid only once globally
+        // Initialize mermaid only once globally per session
         if (!mermaidInitialized) {
-          mermaid.default.initialize({
+          mermaid.initialize({
             startOnLoad: false,
-            // theme: 'dark', // Let's avoid explicit theme to let explicit variables take over or use base
             theme: "base",
             themeVariables: {
-              primaryColor: "#00E8FF",
-              primaryTextColor: "#ffffff",
-              primaryBorderColor: "#9D6CFF",
-              lineColor: "#00E8FF",
-              secondaryColor: "#1A1F3A",
-              tertiaryColor: "#131629",
-              background: "#0A0E27",
-              mainBkgColor: "#0A0E27",
-              secondBkgColor: "#131629",
-              textColor: "#ffffff",
-              edgeLabelBackground: "#0A0E27",
-              clusterBkg: "#131629",
-              clusterBorder: "#00E8FF",
-              defaultLinkColor: "#00E8FF",
-              titleColor: "#ffffff",
+              // Base Theme Colors
+              primaryColor: "#1E293B", // Sophisticated Slate node background
+              primaryTextColor: "#F8FAFC", // Crisp white text
+              primaryBorderColor: "#38BDF8", // Vibrant sky blue border
+              lineColor: "#64748B", // Subdued slate lines for better focus
+              secondaryColor: "#0F172A", // Darker secondary blocks
+              tertiaryColor: "#1E1B4B", // Deep indigo for contrast
+              background: "#050714", // Matches main app background
+              mainBkgColor: "#050714",
+              secondBkgColor: "#0F172A",
+              textColor: "#F8FAFC",
+              edgeLabelBackground: "#0F172A",
+              clusterBkg: "rgba(255, 255, 255, 0.05)", // Glassmorphism for subgraphs
+              clusterBorder: "#334155",
+              defaultLinkColor: "#38BDF8",
+              titleColor: "#F8FAFC",
               darkMode: true,
+
+              // Sequence Diagram Specific (Pro Palette)
+              actorBkg: "#38BDF8", // Cyan/Sky actor boxes
+              actorBorder: "#0EA5E9",
+              actorTextColor: "#0F172A", // FORCE dark text for readability
+              actorLineColor: "#38BDF8",
+              signalColor: "#CBD5E1",
+              signalTextColor: "#F8FAFC",
+              labelTextColor: "#CBD5E1",
+              loopTextColor: "#F8FAFC",
+              noteTextColor: "#0F172A",
+              noteBkgColor: "#FDE047", // Classic yellow note
+
+              // ER Diagram & Others
+              attributeTextColor: "#F8FAFC",
+              attributeFillColor: "#1E293B",
             },
             flowchart: {
               useMaxWidth: true,
@@ -121,171 +218,244 @@ export function MermaidDiagram({ content, title, type }: MermaidDiagramProps) {
               mirrorActors: false,
               bottomMarginAdj: 1,
             },
-            gantt: {
-              useMaxWidth: true,
-            },
-            er: {
-              useMaxWidth: true,
-            },
-            pie: {
-              useMaxWidth: true,
-            },
             securityLevel: "loose",
+            suppressErrorRendering: true,
+            themeCSS: `
+              /* Modern Typography */
+              text, tspan, .label { 
+                font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+                letter-spacing: -0.01em !important;
+              }
+
+              /* Sequence Diagram Actor Blocks */
+              .actor-box, .actor {
+                stroke-width: 2px !important;
+                rx: 8px !important;
+                ry: 8px !important;
+              }
+              
+              .actor text, .actor tspan { 
+                fill: #0F172A !important; 
+                font-weight: 600 !important;
+              }
+
+              /* Node styling for flowcharts */
+              .node rect, .node polygon, .node circle, .node ellipse {
+                stroke-width: 1.5px !important;
+                filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));
+              }
+
+              /* Specific coloring overrides for primary nodes */
+              .node rect[fill="#1E293B"] {
+                 stroke: #38BDF8 !important;
+              }
+
+              /* ER Diagram Entities */
+              .er.entityBox {
+                fill: #1E293B !important;
+                stroke: #38BDF8 !important;
+                stroke-width: 2px !important;
+              }
+              .er.entityLabel {
+                fill: #F8FAFC !important;
+                font-weight: 700 !important;
+              }
+
+              /* Note improvements */
+              .note {
+                stroke: #EAB308 !important;
+                stroke-width: 1px !important;
+              }
+              .note-box {
+                rx: 4px !important;
+                ry: 4px !important;
+              }
+              .note text, .note tspan {
+                fill: #0F172A !important;
+                font-weight: 450 !important;
+              }
+              
+              /* Edge path styling */
+              .edgePath path {
+                stroke: #64748B !important;
+                stroke-width: 1.5px !important;
+              }
+              .arrowheadPath {
+                fill: #64748B !important;
+              }
+              
+              /* Tooltip-like edge labels */
+              .edgeLabel rect {
+                fill: #0F172A !important;
+                rx: 4px !important;
+                ry: 4px !important;
+              }
+              .edgeLabel text {
+                fill: #94A3B8 !important;
+              }
+            `,
           });
           mermaidInitialized = true;
+          console.log("[Mermaid] Initialized successfully");
         }
 
-        // Clear container
-        if (containerRef.current) {
-          containerRef.current.innerHTML = "";
+        // Clear container before rendering
+        if (container) {
+          container.innerHTML = "";
         }
 
-        // Use render method which is more reliable
-        const result = await mermaid.default.render(diagramId, cleanedContent);
-
-        if (!result || !result.svg) {
-          throw new Error("Mermaid render returned no SVG");
+        // Render diagram - Mermaid v11 returns { svg, bindFunctions }
+        let svg = "";
+        try {
+          const renderResult = await mermaid.render(diagramId, cleanedContent);
+          svg =
+            typeof renderResult === "string" ? renderResult : renderResult.svg;
+          console.log(
+            `[Mermaid] Render successful. SVG length: ${svg?.length}`
+          );
+        } catch (renderErr: any) {
+          console.error(`[Mermaid] mermaid.render error:`, renderErr);
+          throw renderErr;
         }
 
-        if (containerRef.current) {
-          // Set the SVG directly
-          containerRef.current.innerHTML = result.svg;
+        if (!svg) {
+          throw new Error("Mermaid render returned no SVG content");
+        }
 
-          // Ensure SVG is visible and styled correctly
-          const svgElement = containerRef.current.querySelector("svg");
+        if (container) {
+          container.innerHTML = svg;
+
+          const svgElement = container.querySelector("svg");
           if (svgElement) {
+            console.log(`[Mermaid] SVG injected. Setting visibility fixes.`);
+            // Apply essential layout styles
+            svgElement.setAttribute("width", "100%");
             svgElement.style.maxWidth = "100%";
             svgElement.style.height = "auto";
             svgElement.style.display = "block";
             svgElement.style.background = "transparent";
 
-            // Apply dark theme colors to SVG elements
-            const paths = svgElement.querySelectorAll(
-              "path, line, polyline, polygon, circle, ellipse, rect"
+            // Force visibility!
+            svgElement.style.visibility = "visible";
+            svgElement.style.opacity = "1";
+
+            // Dark mode cleanup for SVG elements
+            const styledElements = svgElement.querySelectorAll(
+              "path, line, polyline, polygon, circle, ellipse, rect, text, tspan"
             );
-            paths.forEach((el: any) => {
+
+            styledElements.forEach((el: any) => {
               const stroke = el.getAttribute("stroke");
+              const fill = el.getAttribute("fill");
+              const tagName = el.tagName.toLowerCase();
+
+              // Fix strokes for visibility
               if (
                 stroke &&
-                !stroke.includes("none") &&
-                stroke !== "transparent"
-              ) {
-                // Keep original colors but ensure visibility
-                if (
-                  stroke === "black" ||
+                (stroke === "black" ||
                   stroke === "#000000" ||
-                  stroke === "rgb(0, 0, 0)"
-                ) {
-                  el.setAttribute("stroke", "#00E8FF");
-                }
+                  stroke === "rgb(0, 0, 0)" ||
+                  stroke === "#00E8FF")
+              ) {
+                el.setAttribute("stroke", "#38BDF8");
               }
 
-              const fill = el.getAttribute("fill");
-              if (fill && !fill.includes("none") && fill !== "transparent") {
+              // Fix text visibility
+              if (tagName === "text" || tagName === "tspan") {
+                // Determine what the text is sitting on if possible
+                // For simplicity, we'll use a contrast-aware approach
+                if (!fill || fill === "black" || fill === "#000000") {
+                  el.setAttribute("fill", "#ffffff");
+                }
+
+                // Special case: text on bright backgrounds should be dark
+                const parent = el.parentElement;
+                if (parent) {
+                  // Check for actor boxes in sequence diagrams or nodes in flowcharts
+                  const hasBackground = parent.querySelector(
+                    "rect, polygon, circle, ellipse"
+                  );
+                  const bgFill = hasBackground?.getAttribute("fill");
+
+                  if (
+                    bgFill === "#38BDF8" ||
+                    bgFill === "rgb(56, 189, 248)" ||
+                    bgFill === "#0EA5E9" ||
+                    parent.classList.contains("actor") ||
+                    parent.parentElement?.classList.contains("actor")
+                  ) {
+                    el.setAttribute("fill", "#050714");
+                    el.style.fill = "#050714";
+                  } else if (
+                    bgFill === "#1E293B" ||
+                    bgFill === "rgb(30, 41, 59)"
+                  ) {
+                    el.setAttribute("fill", "#F8FAFC");
+                    el.style.fill = "#F8FAFC";
+                  }
+                }
+
+                el.style.fontFamily = "Inter, sans-serif";
+              } else if (fill) {
                 if (
                   fill === "white" ||
                   fill === "#ffffff" ||
                   fill === "rgb(255, 255, 255)"
                 ) {
-                  el.setAttribute("fill", "#1A1F3A");
+                  el.setAttribute("fill", "#131629");
                 } else if (
                   fill === "black" ||
                   fill === "#000000" ||
-                  fill === "rgb(0, 0, 0)"
+                  fill === "#00E8FF"
                 ) {
-                  el.setAttribute("fill", "#2A2F4A");
+                  el.setAttribute("fill", "#1E293B");
+                  el.setAttribute("fill-opacity", "0.8");
                 }
               }
             });
-
-            // Style text elements
-            const texts = svgElement.querySelectorAll("text, tspan");
-            texts.forEach((el: any) => {
-              const fill = el.getAttribute("fill");
-              if (
-                !fill ||
-                fill === "black" ||
-                fill === "#000000" ||
-                fill === "rgb(0, 0, 0)"
-              ) {
-                el.setAttribute("fill", "#ffffff");
-              }
-            });
           }
-        } else {
-          throw new Error("Container ref is null");
+          console.log(`[Mermaid] Successfully rendered diagram ${diagramId}`);
         }
-
+      } catch (err: any) {
+        console.error(`[Mermaid] Render error for ${diagramId}:`, err);
+        setError(err?.message || "Failed to render diagram");
+      } finally {
         setRendering(false);
-      } catch (error: any) {
-        console.error("Failed to render Mermaid diagram:", error);
-        setError(error?.message || "Failed to render diagram");
-        setRendering(false);
-
-        // Fallback: show the raw content in a code block
-        if (containerRef.current) {
-          const cleanedContent = cleanMermaidContent(content);
-          containerRef.current.innerHTML = `
-            <div class="p-4 bg-red-500/10 border border-red-500/50 rounded-lg">
-              <div class="flex items-center gap-2 text-red-400 mb-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                <span class="font-semibold">Diagram Rendering Error</span>
-              </div>
-              <p class="text-white/60 text-sm mb-2">${
-                error?.message || "Unknown error"
-              }</p>
-              <pre class="text-white/80 text-sm overflow-x-auto mt-2 bg-black/20 p-2 rounded">${cleanedContent}</pre>
-            </div>
-          `;
-        }
       }
     };
 
     renderMermaid();
-
-    // Cleanup function
-    return () => {
-      if (containerRef.current) {
-        containerRef.current.innerHTML = "";
-      }
-    };
-  }, [content, diagramId]);
+  }, [content, diagramId, title, type, isClient]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(content);
     setCopied(true);
-    showToast("Diagram code copied to clipboard", "success");
+    showToast("Diagram code copied", "success");
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleZoomIn = () => {
-    setZoom((prev) => Math.min(prev + 0.2, 3));
-  };
-
-  const handleZoomOut = () => {
-    setZoom((prev) => Math.max(prev - 0.2, 0.5));
-  };
+  const handleZoomIn = () => setZoom((prev) => Math.min(prev + 0.2, 3));
+  const handleZoomOut = () => setZoom((prev) => Math.max(prev - 0.2, 0.5));
 
   useEffect(() => {
     if (diagramContainerRef.current) {
       diagramContainerRef.current.style.transform = `scale(${zoom})`;
       diagramContainerRef.current.style.transformOrigin = "top left";
-      diagramContainerRef.current.style.transition = "transform 0.2s";
     }
   }, [zoom]);
 
+  if (!isClient) return null;
+
   return (
-    <div className="glass rounded-lg border border-white/5 hover:border-[#00E8FF]/30 transition-all group">
+    <div className="glass rounded-xl border border-white/5 hover:border-[#00E8FF]/20 transition-all group overflow-hidden">
       {(title || type) && (
-        <div className="flex items-center justify-between mb-4 p-4 border-b border-white/10">
-          <div className="flex items-center gap-2">
-            {title && (
-              <h4 className="text-white font-semibold text-lg">{title}</h4>
-            )}
+        <div className="flex items-center justify-between p-4 border-b border-white/10 bg-white/5">
+          <div className="flex items-center gap-3">
+            <h4 className="text-white font-medium">
+              {title || `Diagram: ${type || "System"}`}
+            </h4>
             {type && (
-              <span className="text-xs text-white/40 bg-white/5 px-2 py-0.5 rounded uppercase">
+              <span className="text-[10px] text-white/40 bg-white/5 px-2 py-0.5 rounded uppercase font-mono tracking-wider">
                 {type}
               </span>
             )}
@@ -295,17 +465,17 @@ export function MermaidDiagram({ content, title, type }: MermaidDiagramProps) {
               <div className="flex items-center gap-1 glass rounded-lg p-1 border border-white/10">
                 <button
                   onClick={handleZoomOut}
-                  className="p-1.5 hover:bg-white/5 rounded transition-all"
+                  className="p-1 hover:bg-white/10 rounded"
                   title="Zoom out"
                 >
                   <ZoomOut className="w-4 h-4 text-white/60" />
                 </button>
-                <span className="text-white/60 text-xs px-2 min-w-[50px] text-center">
+                <span className="text-white/60 text-[10px] px-1 w-10 text-center font-mono">
                   {Math.round(zoom * 100)}%
                 </span>
                 <button
                   onClick={handleZoomIn}
-                  className="p-1.5 hover:bg-white/5 rounded transition-all"
+                  className="p-1 hover:bg-white/10 rounded"
                   title="Zoom in"
                 >
                   <ZoomIn className="w-4 h-4 text-white/60" />
@@ -314,46 +484,57 @@ export function MermaidDiagram({ content, title, type }: MermaidDiagramProps) {
             )}
             <button
               onClick={handleCopy}
-              className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 hover:bg-white/5 rounded"
-              title="Copy diagram code"
+              className="p-1.5 hover:bg-white/10 rounded transition-all"
+              title="Copy source"
             >
               {copied ? (
                 <Check className="w-4 h-4 text-green-400" />
               ) : (
-                <Copy className="w-4 h-4 text-white/60" />
+                <Copy className="w-4 h-4 text-white/40" />
               )}
             </button>
           </div>
         </div>
       )}
 
-      <div className="bg-[#0A0E27] border border-white/5 rounded-lg p-4 overflow-auto">
-        {rendering ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-6 h-6 text-[#00E8FF] animate-spin" />
-            <span className="ml-3 text-white/60">Rendering diagram...</span>
+      <div className="bg-[#050714] min-h-[100px] relative">
+        {rendering && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center py-24 gap-4 bg-[#050714] z-10">
+            <Loader2 className="w-8 h-8 text-[#00E8FF] animate-spin" />
+            <span className="text-white/40 text-sm font-medium">
+              Visualizing architecture...
+            </span>
           </div>
-        ) : error ? (
-          <div className="p-4 bg-red-500/10 border border-red-500/50 rounded-lg">
-            <div className="flex items-center gap-2 text-red-400 mb-2">
-              <AlertCircle className="w-5 h-5" />
-              <span className="font-semibold">Rendering Error</span>
+        )}
+
+        {error ? (
+          <div className="p-8">
+            <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+              <div className="flex items-center gap-3 text-red-400 mb-2">
+                <AlertCircle className="w-5 h-5" />
+                <span className="font-bold">Rendering Error</span>
+              </div>
+              <p className="text-white/70 text-sm mb-4 leading-relaxed">
+                {error}
+              </p>
+              <div className="bg-black/40 rounded-lg p-4 font-mono text-xs text-white/50 overflow-x-auto whitespace-pre">
+                {cleanMermaidContent(content)}
+              </div>
             </div>
-            <p className="text-white/80 text-sm mb-2">{error}</p>
-            <pre className="text-white/60 text-xs overflow-x-auto bg-black/20 p-2 rounded">
-              {content}
-            </pre>
           </div>
         ) : (
-          <div className="flex justify-center items-start overflow-auto">
-            <div ref={diagramContainerRef} className="diagram-wrapper">
-              <div
-                ref={containerRef}
-                className="mermaid-container flex justify-center items-center min-h-[200px]"
-                style={{
-                  backgroundColor: "transparent",
-                }}
-              />
+          <div
+            className={`p-6 overflow-auto custom-scrollbar transition-opacity duration-300 ${
+              rendering ? "opacity-0" : "opacity-100"
+            }`}
+          >
+            <div className="flex justify-center min-h-[200px]">
+              <div ref={diagramContainerRef} className="w-full">
+                <div
+                  ref={containerRef}
+                  className="mermaid-render-container flex justify-center w-full"
+                />
+              </div>
             </div>
           </div>
         )}

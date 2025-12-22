@@ -18,7 +18,6 @@ import { ConversationRoute } from "./routes/conversation.route";
 import { ArchitectureRoute } from "./routes/architecture.route";
 import { RepoAnalyzerRoute } from "./routes/repoAnalyzer.route";
 import { RAGRoute } from "./routes/rag.route";
-import { ProjectsRoute } from "./routes/projects.route";
 import { DocumentationRoute } from "./routes/documentation.route";
 
 /**
@@ -146,7 +145,6 @@ class Server {
     const architectureRoute = new ArchitectureRoute();
     const repoAnalyzerRoute = new RepoAnalyzerRoute();
     const ragRoute = new RAGRoute();
-    const projectsRoute = new ProjectsRoute();
     const documentationRoute = new DocumentationRoute();
 
     // Register API routes
@@ -155,7 +153,6 @@ class Server {
     this.app.use(architectureRoute.router);
     this.app.use(repoAnalyzerRoute.router);
     this.app.use(ragRoute.router);
-    this.app.use(projectsRoute.router);
     this.app.use(documentationRoute.router);
 
     // Root endpoint

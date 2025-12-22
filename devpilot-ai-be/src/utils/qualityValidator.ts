@@ -14,8 +14,8 @@ export interface QualityReport {
 }
 
 export class QualityValidatorService {
-  private readonly MIN_WORD_COUNT = 1000;
-  private readonly RECOMMENDED_WORD_COUNT = 1500;
+  private readonly MIN_WORD_COUNT = 600;
+  private readonly RECOMMENDED_WORD_COUNT = 800;
 
   /**
    * Validate word count

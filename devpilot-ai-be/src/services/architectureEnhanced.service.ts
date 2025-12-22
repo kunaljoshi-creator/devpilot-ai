@@ -9,7 +9,15 @@ import {
   getEnhancedSystemArchitecturePrompt,
   getEnhancedAPIRoutesPrompt,
   getEnhancedDatabaseSchemaPrompt,
+  getEnhancedRealTimePrompt,
+  getEnhancedSecurityPrompt,
+  getEnhancedScalabilityPrompt,
+  getEnhancedDeploymentPrompt,
+  getEnhancedImplementationPlanPrompt,
+  getEnhancedProductOverviewPrompt,
+  MERMAID_SYNTAX_GUIDELINES,
 } from "../utils/enhancedPrompts";
+import { ArchitecturePlannerService } from "./architecture/planner.service";
 import { QualityValidatorService } from "../utils/qualityValidator";
 
 // Get API key and clean it
@@ -66,7 +74,7 @@ export async function streamSystemArchitectureEnhanced(
   const enhancedPrompt = getEnhancedSystemArchitecturePrompt({
     userPrompt: prompt,
     context: contextSummary,
-    minWords: 1500,
+    minWords: 800,
   });
 
   const model = createGoogleModel();
@@ -231,6 +239,8 @@ For each diagram:
 
 IMPORTANT: Reference the actual components from the context (use real table names, service names, etc.)
 
+${MERMAID_SYNTAX_GUIDELINES}
+
 Generate complete, valid, context-aware Mermaid diagrams.`;
 
   const model = createGoogleModel();
@@ -317,20 +327,26 @@ export async function* streamArchitectureEnhanced(
 ): AsyncGenerator<any, void, unknown> {
   const memory = new ArchitectureMemoryService();
   const qualityValidator = new QualityValidatorService();
+  const planner = new ArchitecturePlannerService();
 
   try {
     // Determine which components to generate
-    const selectedComponents =
-      request.selectedComponents && request.selectedComponents.length > 0
-        ? request.selectedComponents
-        : ([
-            "systemArchitecture",
-            "apiRoutes",
-            "databaseSchema",
-            "mermaidDiagrams",
-            "fileStructure",
-            "backendCode",
-          ] as ArchitectureComponent[]);
+    let selectedComponents = request.selectedComponents || [];
+
+    // If no components selected, use the planner to determine relevant ones
+    if (selectedComponents.length === 0) {
+      const plan = await planner.planComponents(request.prompt);
+      selectedComponents = plan.components;
+      const projectName = plan.projectName;
+
+      logger.info(
+        { selectedComponents, projectName },
+        "Dynamic plan determined"
+      );
+
+      // Yield project name metadata immediately
+      yield { type: "metadata", data: { projectName } };
+    }
 
     logger.info(
       {
@@ -416,6 +432,64 @@ export async function* streamArchitectureEnhanced(
             break;
           }
 
+          case "productOverview":
+          case "realTimeCommunication":
+          case "securityArchitecture":
+          case "scalabilityPerformance":
+          case "deploymentStrategy":
+          case "implementationPlan": {
+            let promptFn;
+            switch (component) {
+              case "productOverview":
+                promptFn = getEnhancedProductOverviewPrompt;
+                break;
+              case "realTimeCommunication":
+                promptFn = getEnhancedRealTimePrompt;
+                break;
+              case "securityArchitecture":
+                promptFn = getEnhancedSecurityPrompt;
+                break;
+              case "scalabilityPerformance":
+                promptFn = getEnhancedScalabilityPrompt;
+                break;
+              case "deploymentStrategy":
+                promptFn = getEnhancedDeploymentPrompt;
+                break;
+              case "implementationPlan":
+                promptFn = getEnhancedImplementationPlanPrompt;
+                break;
+              default:
+                promptFn = getEnhancedProductOverviewPrompt;
+            }
+
+            const enhancedPrompt = promptFn({
+              userPrompt: request.prompt,
+              context: memory.getContextSummary(),
+            });
+
+            const model = createGoogleModel();
+            const resultStream = await streamText({
+              model,
+              prompt: enhancedPrompt,
+              system: SYSTEM_INSTRUCTION,
+              temperature: 0.7,
+            });
+
+            let content = "";
+            for await (const chunk of resultStream.textStream) {
+              content += chunk;
+              yield {
+                type: component,
+                data: content,
+                progress: progress + Math.round((1 / totalSteps) * 50),
+              };
+            }
+
+            memory.addComponent(component, content);
+            yield { type: component, data: content };
+            break;
+          }
+
           // Keep existing implementations for fileStructure and backendCode
           // (can be enhanced later)
         }
@@ -446,7 +520,9 @@ export async function* streamArchitectureEnhanced(
         yield {
           type: "stepError",
           component: component,
-          message: `Failed to generate ${component}: ${componentError?.message || "Unknown error"}`,
+          message: `Failed to generate ${component}: ${
+            componentError?.message || "Unknown error"
+          }`,
         };
       }
     }
