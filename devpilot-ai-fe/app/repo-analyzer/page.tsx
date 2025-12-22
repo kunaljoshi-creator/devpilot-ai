@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { ArrowLeft, Github, AlertTriangle, FileText, MessageSquare, X, Loader2, AlertCircle, ExternalLink } from 'lucide-react'
-import Link from 'next/link'
+import { Github, AlertTriangle, FileText, MessageSquare, X, Loader2, AlertCircle, ExternalLink } from 'lucide-react'
 import { analyzeRepository, RepoAnalyzeResponse } from '@/lib/api/repo'
 import { queryRAG, indexRAG, RAGQueryResponse, getCommitsSummary, getCommentsSummary, CommitsSummaryResponse, CommentsSummaryResponse } from '@/lib/api/rag'
 import { showToast } from '@/components/ui/Toast'
+import { DashboardLayout } from '@/components/dashboard/layout/DashboardLayout'
 
 export default function RepoAnalyzer() {
   const [repoUrl, setRepoUrl] = useState('')
@@ -162,18 +162,8 @@ export default function RepoAnalyzer() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0E27]">
-      {/* Header */}
-      <header className="glass-strong border-b border-white/10 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center gap-4">
-          <Link href="/dashboard" className="p-2 glass rounded-lg hover:bg-white/5 transition-all">
-            <ArrowLeft className="w-5 h-5 text-white" />
-          </Link>
-          <h1 className="text-2xl font-bold gradient-text">Repo Analyzer</h1>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto p-8">
+    <DashboardLayout>
+      <div className="max-w-7xl mx-auto p-8">
         {!analyzed ? (
           <div className="max-w-3xl mx-auto">
             <div className="mb-8">
@@ -373,7 +363,7 @@ export default function RepoAnalyzer() {
             )}
           </div>
         )}
-      </main>
+      </div>
 
       {/* Floating RAG Chat */}
       {analyzed && (
@@ -411,7 +401,7 @@ export default function RepoAnalyzer() {
           )}
         </>
       )}
-    </div>
+    </DashboardLayout>
   )
 }
 
@@ -738,7 +728,6 @@ function RAGChat({ onClose, indexId, indexing }: { onClose: () => void, indexId:
     }
 
     // Clear any previous error messages about index
-    setIndexValid(null)
 
     const userMessage = { role: 'user' as const, content: message, references: [] }
     setMessages(prev => [...prev, userMessage])
@@ -762,13 +751,11 @@ function RAGChat({ onClose, indexId, indexing }: { onClose: () => void, indexId:
         })),
       }])
       showToastLocal('Response received', 'success')
-      setIndexValid(true)
     } catch (error: any) {
       const errorMsg = error.message || 'Failed to get response'
       
       // Check if error is about index not existing
       if (errorMsg.includes('does not exist') || errorMsg.includes('Index') || errorMsg.includes('re-index')) {
-        setIndexValid(false)
         setMessages(prev => [...prev, {
           role: 'assistant',
           content: `⚠️ **Index Not Available**\n\nThe repository index is no longer available. This happens when:\n\n• The server was restarted (in-memory indexes are cleared)\n• The index expired or was deleted\n• The index was never created\n\n**Solution:** Please re-analyze the repository to create a new index. Click "Analyze Repository" again.`,

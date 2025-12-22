@@ -11,20 +11,13 @@ import {
   DocumentationType,
 } from "@/lib/api/documentation";
 import { showToast } from "@/components/ui/Toast";
-// Sidebar and Header temporarily hidden for this specific view to match "Claude" standalone feel
-// or we can keep them if the user wants it integrated.
-// User requested "Dark background #2d2d2d", "Centered content".
-// We will wrap the prompt in a way that overrides the default dashboard layout if needed,
-// but for now, we'll keep the dashboard feel but center the content drastically.
-import { Sidebar } from "@/components/dashboard/layout/Sidebar";
-import { useSidebar } from "@/lib/contexts/SidebarContext";
+import { DashboardLayout } from "@/components/dashboard/layout/DashboardLayout";
 import { DocumentationPrompt } from "@/components/documentation/DocumentationPrompt";
 import { DocumentationView } from "@/components/documentation/DocumentationView";
 
 export default function DocumentationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { sidebarWidth } = useSidebar();
   const [darkMode, setDarkMode] = useState(true);
   const [mode, setMode] = useState<"prompt" | "view">("prompt");
   const [loading, setLoading] = useState(false);
@@ -185,25 +178,8 @@ export default function DocumentationPage() {
   };
 
   return (
-    <div className="h-screen bg-[#0A0E27] overflow-hidden">
-      {/* We keep sidebar but styled to blend or just hidden if user wants 'pure' Claude look
-            User request said: "Create a documentation generator interface..."
-            It didn't explicitly say "Remove the dashboard sidebar".
-            Best practice: Keep sidebar for navigation but ensure the main area matches requests.
-            The user requested "Dark background #2d2d2d".
-        */}
-      <Sidebar />
-
-      <div 
-        className="flex-1 flex flex-col relative overflow-hidden transition-all duration-300 ease-in-out"
-        style={{ marginLeft: `${sidebarWidth}px` }}
-      >
-        {/* Transparent header or customized for this page */}
-        <div className="absolute top-0 left-0 w-full z-10 pointer-events-none">
-          {/* Header is typically functional, we might hide it visually or make it transparent */}
-          {/* <Header darkMode={darkMode} setDarkMode={setDarkMode} /> */}
-        </div>
-
+    <DashboardLayout>
+      <div className="h-screen flex flex-col relative overflow-hidden">
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto custom-scrollbar flex flex-col">
           {mode === "prompt" ? (
@@ -248,6 +224,6 @@ export default function DocumentationPage() {
           )}
         </main>
       </div>
-    </div>
+    </DashboardLayout>
   );
 }

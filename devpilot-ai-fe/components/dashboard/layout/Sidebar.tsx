@@ -62,10 +62,11 @@ export function Sidebar() {
       }}
       transition={{ duration: 0.3, ease: "easeInOut" }}
       className="fixed left-0 top-0 h-screen glass-strong border-r border-white/10 flex flex-col overflow-hidden z-50"
+      style={{ maxWidth: isExpanded ? "280px" : "80px" }}
     >
-      {/* Logo/Brand Section */}
-      <div className="relative flex items-center justify-between p-4 border-b border-white/10 min-h-[80px]">
-        <Link href="/" className="flex-1 hover:opacity-80 transition-opacity group">
+      {/* Logo/Brand Section - Fixed at top */}
+      <div className="relative flex items-center justify-between p-4 border-b border-white/10 min-h-[80px] max-h-[80px] flex-shrink-0 overflow-x-hidden overflow-y-hidden">
+        <Link href="/" className="flex-1 hover:opacity-80 transition-opacity group min-w-0">
           <AnimatePresence mode="wait">
             {isExpanded ? (
               <motion.div
@@ -74,16 +75,16 @@ export function Sidebar() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -10 }}
                 transition={{ duration: 0.2 }}
-                className="flex items-center gap-3 cursor-pointer"
+                className="flex items-center gap-3 cursor-pointer min-w-0"
               >
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00E8FF] to-[#9D6CFF] flex items-center justify-center shadow-[0_0_20px_rgba(0,232,255,0.3)] group-hover:shadow-[0_0_30px_rgba(0,232,255,0.5)] transition-shadow">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00E8FF] to-[#9D6CFF] flex items-center justify-center shadow-[0_0_20px_rgba(0,232,255,0.3)] group-hover:shadow-[0_0_30px_rgba(0,232,255,0.5)] transition-shadow flex-shrink-0">
                   <Sparkles className="w-5 h-5 text-white" />
                 </div>
-                <div>
-                  <h2 className="text-white font-bold text-lg leading-tight group-hover:text-[#00E8FF] transition-colors">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-white font-bold text-lg leading-tight group-hover:text-[#00E8FF] transition-colors truncate">
                     DevPilot AI
                   </h2>
-                  <p className="text-white/50 text-xs group-hover:text-white/70 transition-colors">AI Development Suite</p>
+                  <p className="text-white/50 text-xs group-hover:text-white/70 transition-colors truncate">AI Development Suite</p>
                 </div>
               </motion.div>
             ) : (
@@ -94,7 +95,7 @@ export function Sidebar() {
                 exit={{ opacity: 0 }}
                 className="w-full flex justify-center cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00E8FF] to-[#9D6CFF] flex items-center justify-center shadow-[0_0_20px_rgba(0,232,255,0.3)] group-hover:shadow-[0_0_30px_rgba(0,232,255,0.5)] transition-shadow">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00E8FF] to-[#9D6CFF] flex items-center justify-center shadow-[0_0_20px_rgba(0,232,255,0.3)] group-hover:shadow-[0_0_30px_rgba(0,232,255,0.5)] transition-shadow flex-shrink-0">
                   <Sparkles className="w-5 h-5 text-white" />
                 </div>
               </motion.div>
@@ -105,7 +106,8 @@ export function Sidebar() {
         {/* Expand/Collapse Button */}
         <button
           onClick={() => setIsExpanded(!isExpanded)}
-          className="absolute -right-3 top-20 w-6 h-6 rounded-full glass-strong border border-white/20 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-all z-10 shadow-lg backdrop-blur-sm"
+          className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full glass-strong border border-white/20 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-all z-10 shadow-lg backdrop-blur-sm flex-shrink-0"
+          style={{ right: '-12px' }}
           aria-label={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
         >
           {isExpanded ? (
@@ -116,9 +118,9 @@ export function Sidebar() {
         </button>
       </div>
 
-      {/* Navigation Items */}
-      <nav className="flex-1 overflow-y-auto py-4 px-3 custom-scrollbar">
-        <div className="space-y-1">
+      {/* Navigation Items - Scrollable */}
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden py-4 px-3 custom-scrollbar min-h-0">
+        <div className="space-y-1 w-full">
           {mainNavItems.map((item) => {
             const isActive = pathname === item.href;
             const isHovered = hoveredItem === item.href;
@@ -198,7 +200,7 @@ export function Sidebar() {
 
                   {/* Tooltip for collapsed state */}
                   {!isExpanded && (
-                    <div className="absolute left-full ml-4 px-3 py-2 glass-strong rounded-lg text-sm text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 shadow-xl border border-white/10">
+                    <div className="absolute left-full ml-4 px-3 py-2 glass-strong rounded-lg text-sm text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 shadow-xl border border-white/10" style={{ willChange: 'opacity' }}>
                       {item.label}
                       <div className="absolute right-full top-1/2 -translate-y-1/2 w-0 h-0 border-t-4 border-t-transparent border-r-4 border-r-white/10 border-b-4 border-b-transparent" />
                     </div>
@@ -210,8 +212,8 @@ export function Sidebar() {
         </div>
       </nav>
 
-      {/* Bottom Section - Settings */}
-      <div className="border-t border-white/10 p-3">
+      {/* Bottom Section - Settings - Fixed at bottom */}
+      <div className="border-t border-white/10 p-3 overflow-x-hidden flex-shrink-0">
         <Link href="/settings">
           <motion.div
             whileHover={isExpanded ? { x: 4 } : {}}

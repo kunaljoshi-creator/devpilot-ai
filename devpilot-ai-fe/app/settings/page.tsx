@@ -3,12 +3,10 @@
 import { useState, useEffect } from 'react'
 import { Key, Brain, Moon, Sun, User, CreditCard, Eye, EyeOff, Save, Settings as SettingsIcon, Shield, Zap, CheckCircle2 } from 'lucide-react'
 import { showToast } from '@/components/ui/Toast'
-import { Sidebar } from '@/components/dashboard/layout/Sidebar'
-import { useSidebar } from '@/lib/contexts/SidebarContext'
+import { DashboardLayout } from '@/components/dashboard/layout/DashboardLayout'
 import { motion } from 'framer-motion'
 
 export default function Settings() {
-  const { sidebarWidth } = useSidebar()
   const [darkMode, setDarkMode] = useState(true)
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({})
   const [apiKeys, setApiKeys] = useState({
@@ -64,13 +62,8 @@ export default function Settings() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0E27]">
-      <Sidebar />
-      <main 
-        className="min-h-screen overflow-y-auto transition-all duration-300 ease-in-out"
-        style={{ marginLeft: `${sidebarWidth}px` }}
-      >
-        <div className="max-w-5xl mx-auto px-8 py-12">
+    <DashboardLayout>
+      <div className="max-w-5xl mx-auto px-8 py-12">
           {/* Page Header */}
           <motion.div
             initial={{ opacity: 0, y: -20 }}
@@ -327,9 +320,8 @@ export default function Settings() {
             </motion.button>
           </motion.div>
         </div>
-      </div>
-      </main>
-    </div>
+        </div>
+    </DashboardLayout>
   )
 }
 

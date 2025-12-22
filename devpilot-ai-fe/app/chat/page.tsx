@@ -14,14 +14,12 @@ import { showToast } from "@/components/ui/Toast";
 import { ConversationList } from "@/components/chat/ConversationList";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { MessageInput } from "@/components/chat/MessageInput";
-import { Sidebar } from "@/components/dashboard/layout/Sidebar";
-import { useSidebar } from "@/lib/contexts/SidebarContext";
+import { DashboardLayout } from "@/components/dashboard/layout/DashboardLayout";
 import { Loader2, MessageSquare } from "lucide-react";
 
 export default function ChatPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { sidebarWidth } = useSidebar();
   const [darkMode, setDarkMode] = useState(true);
   const [conversations, setConversations] = useState<ConversationWithMessages[]>([]);
   const [currentConversation, setCurrentConversation] = useState<ConversationWithMessages | null>(null);
@@ -239,14 +237,8 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0E27]">
-      <Sidebar />
-
-      <div 
-        className="flex-1 flex flex-col transition-all duration-300 ease-in-out"
-        style={{ marginLeft: `${sidebarWidth}px` }}
-      >
-        <div className="flex-1 flex overflow-hidden">
+    <DashboardLayout>
+      <div className="flex-1 flex overflow-hidden">
           {/* Conversation List Sidebar */}
           <ConversationList
             selectedConversationId={selectedConversationId}
@@ -311,7 +303,6 @@ export default function ChatPage() {
             )}
           </div>
         </div>
-      </div>
-    </div>
+    </DashboardLayout>
   );
 }

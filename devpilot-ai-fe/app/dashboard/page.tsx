@@ -13,8 +13,7 @@ import {
   StreamingCallbacks,
 } from "@/lib/api/architectureStreaming";
 import { showToast } from "@/components/ui/Toast";
-import { Sidebar } from "@/components/dashboard/layout/Sidebar";
-import { useSidebar } from "@/lib/contexts/SidebarContext";
+import { DashboardLayout } from "@/components/dashboard/layout/DashboardLayout";
 import { PromptMode } from "@/components/dashboard/prompt/PromptMode";
 import { OutputMode } from "@/components/dashboard/output/OutputMode";
 import { GenerationStep } from "@/components/dashboard/shared/types";
@@ -29,7 +28,6 @@ import {
 
 export default function Dashboard() {
   const router = useRouter();
-  const { sidebarWidth } = useSidebar();
   const [darkMode, setDarkMode] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [outputMode, setOutputMode] = useState<"prompt" | "output">("prompt");
@@ -193,40 +191,33 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0E27]">
-      <Sidebar />
-
-      <div 
-        className="flex-1 flex flex-col transition-all duration-300 ease-in-out"
-        style={{ marginLeft: `${sidebarWidth}px` }}
-      >
-        <main className="flex-1 p-8 overflow-y-auto">
-          {outputMode === "prompt" ? (
-            <PromptMode
-              prompt={prompt}
-              setPrompt={setPrompt}
-              onGenerate={handleGenerate}
-              loading={loading}
-              error={error}
-              selectedComponents={selectedComponents}
-              setSelectedComponents={setSelectedComponents}
-            />
-          ) : (
-            <OutputMode
-              architectureData={architectureData}
-              loading={loading}
-              error={error}
-              onExport={handleExport}
-              onCopyAll={handleCopyAll}
-              streamingProgress={streamingProgress}
-              streamingMessage={streamingMessage}
-              generationSteps={generationSteps}
-              currentStep={currentStep}
-              totalSteps={totalSteps}
-            />
-          )}
-        </main>
-      </div>
-    </div>
+    <DashboardLayout>
+      <main className="flex-1 p-8 overflow-y-auto">
+        {outputMode === "prompt" ? (
+          <PromptMode
+            prompt={prompt}
+            setPrompt={setPrompt}
+            onGenerate={handleGenerate}
+            loading={loading}
+            error={error}
+            selectedComponents={selectedComponents}
+            setSelectedComponents={setSelectedComponents}
+          />
+        ) : (
+          <OutputMode
+            architectureData={architectureData}
+            loading={loading}
+            error={error}
+            onExport={handleExport}
+            onCopyAll={handleCopyAll}
+            streamingProgress={streamingProgress}
+            streamingMessage={streamingMessage}
+            generationSteps={generationSteps}
+            currentStep={currentStep}
+            totalSteps={totalSteps}
+          />
+        )}
+      </main>
+    </DashboardLayout>
   );
 }
