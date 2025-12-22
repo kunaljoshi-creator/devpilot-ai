@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/providers/ToastProvider";
 import { AuthProvider } from "@/lib/contexts/AuthContext";
+import { SidebarProvider } from "@/lib/contexts/SidebarContext";
 
 export const metadata: Metadata = {
   title: "DevPilot AI - Build full software systems with one prompt",
@@ -15,9 +16,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>
+      <body suppressHydrationWarning>
         <AuthProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <SidebarProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </SidebarProvider>
         </AuthProvider>
       </body>
     </html>

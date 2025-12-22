@@ -14,7 +14,7 @@ import {
 } from "@/lib/api/architectureStreaming";
 import { showToast } from "@/components/ui/Toast";
 import { Sidebar } from "@/components/dashboard/layout/Sidebar";
-import { Header } from "@/components/dashboard/layout/Header";
+import { useSidebar } from "@/lib/contexts/SidebarContext";
 import { PromptMode } from "@/components/dashboard/prompt/PromptMode";
 import { OutputMode } from "@/components/dashboard/output/OutputMode";
 import { GenerationStep } from "@/components/dashboard/shared/types";
@@ -29,6 +29,7 @@ import {
 
 export default function Dashboard() {
   const router = useRouter();
+  const { sidebarWidth } = useSidebar();
   const [darkMode, setDarkMode] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [outputMode, setOutputMode] = useState<"prompt" | "output">("prompt");
@@ -192,12 +193,13 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0E27] flex">
+    <div className="min-h-screen bg-[#0A0E27]">
       <Sidebar />
 
-      <div className="flex-1 flex flex-col">
-        <Header darkMode={darkMode} setDarkMode={setDarkMode} />
-
+      <div 
+        className="flex-1 flex flex-col transition-all duration-300 ease-in-out"
+        style={{ marginLeft: `${sidebarWidth}px` }}
+      >
         <main className="flex-1 p-8 overflow-y-auto">
           {outputMode === "prompt" ? (
             <PromptMode

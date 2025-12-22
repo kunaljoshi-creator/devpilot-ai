@@ -17,13 +17,14 @@ import { showToast } from "@/components/ui/Toast";
 // We will wrap the prompt in a way that overrides the default dashboard layout if needed,
 // but for now, we'll keep the dashboard feel but center the content drastically.
 import { Sidebar } from "@/components/dashboard/layout/Sidebar";
-import { Header } from "@/components/dashboard/layout/Header";
+import { useSidebar } from "@/lib/contexts/SidebarContext";
 import { DocumentationPrompt } from "@/components/documentation/DocumentationPrompt";
 import { DocumentationView } from "@/components/documentation/DocumentationView";
 
 export default function DocumentationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { sidebarWidth } = useSidebar();
   const [darkMode, setDarkMode] = useState(true);
   const [mode, setMode] = useState<"prompt" | "view">("prompt");
   const [loading, setLoading] = useState(false);
@@ -184,7 +185,7 @@ export default function DocumentationPage() {
   };
 
   return (
-    <div className="flex h-screen bg-[#0A0E27] overflow-hidden">
+    <div className="h-screen bg-[#0A0E27] overflow-hidden">
       {/* We keep sidebar but styled to blend or just hidden if user wants 'pure' Claude look
             User request said: "Create a documentation generator interface..."
             It didn't explicitly say "Remove the dashboard sidebar".
@@ -193,7 +194,10 @@ export default function DocumentationPage() {
         */}
       <Sidebar />
 
-      <div className="flex-1 flex flex-col relative overflow-hidden">
+      <div 
+        className="flex-1 flex flex-col relative overflow-hidden transition-all duration-300 ease-in-out"
+        style={{ marginLeft: `${sidebarWidth}px` }}
+      >
         {/* Transparent header or customized for this page */}
         <div className="absolute top-0 left-0 w-full z-10 pointer-events-none">
           {/* Header is typically functional, we might hide it visually or make it transparent */}

@@ -1,67 +1,272 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import {
-  Home,
   Code,
   GitBranch,
   MessageSquare,
-  FolderKanban,
-  Settings,
-  MessageCircle,
   FileText,
+  Settings,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
 } from "lucide-react";
-import { NavIcon } from "./NavIcon";
+import { useSidebar } from "@/lib/contexts/SidebarContext";
+
+interface NavItem {
+  href: string;
+  icon: React.ReactNode;
+  label: string;
+  badge?: number;
+}
+
+const mainNavItems: NavItem[] = [
+  {
+    href: "/dashboard",
+    icon: <Code size={20} />,
+    label: "Generate Architecture",
+  },
+  {
+    href: "/documentation",
+    icon: <FileText size={20} />,
+    label: "Documentation",
+  },
+  {
+    href: "/repo-analyzer",
+    icon: <GitBranch size={20} />,
+    label: "Repo Analyzer",
+  },
+  {
+    href: "/knowledge-base",
+    icon: <MessageSquare size={20} />,
+    label: "Knowledge Base",
+  },
+];
 
 /**
- * Sidebar navigation component
+ * Professional sidebar navigation component with expand/collapse functionality
  */
 export function Sidebar() {
   const pathname = usePathname();
+  const { isExpanded, setIsExpanded } = useSidebar();
+  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
 
   return (
-    <aside className="w-20 glass-strong border-r border-white/10 flex flex-col items-center py-6">
-      <Link href="/">
-        <NavIcon icon={<Home />} label="Home" active={pathname === "/"} />
-      </Link>
-      <Link href="/dashboard">
-        <NavIcon
-          icon={<Code />}
-          label="Generate Architecture"
-          active={pathname === "/dashboard"}
-        />
-      </Link>
-      {/* <Link href="/chat">
-        <NavIcon icon={<MessageCircle />} label="Chat" active={pathname === "/chat"} />
-      </Link> */}
-      <Link href="/repo-analyzer">
-        <NavIcon
-          icon={<GitBranch />}
-          label="Repo Analyzer"
-          active={pathname === "/repo-analyzer"}
-        />
-      </Link>
-      <Link href="/rag-qa">
-        <NavIcon
-          icon={<MessageSquare />}
-          label="RAG Q&A"
-          active={pathname === "/rag-qa"}
-        />
-      </Link>
-      <Link href="/documentation">
-        <NavIcon
-          icon={<FileText />}
-          label="Documentation"
-          active={pathname === "/documentation"}
-        />
-      </Link>
-      {/* <NavIcon icon={<FolderKanban />} label="Projects" /> */}
-      {/* <div className="mt-auto">
-        <Link href="/settings">
-          <NavIcon icon={<Settings />} label="Settings" active={pathname === "/settings"} />
+    <motion.aside
+      initial={false}
+      animate={{
+        width: isExpanded ? "280px" : "80px",
+      }}
+      transition={{ duration: 0.3, ease: "easeInOut" }}
+      className="fixed left-0 top-0 h-screen glass-strong border-r border-white/10 flex flex-col overflow-hidden z-50"
+    >
+      {/* Logo/Brand Section */}
+      <div className="relative flex items-center justify-between p-4 border-b border-white/10 min-h-[80px]">
+        <Link href="/" className="flex-1 hover:opacity-80 transition-opacity group">
+          <AnimatePresence mode="wait">
+            {isExpanded ? (
+              <motion.div
+                key="expanded-logo"
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.2 }}
+                className="flex items-center gap-3 cursor-pointer"
+              >
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00E8FF] to-[#9D6CFF] flex items-center justify-center shadow-[0_0_20px_rgba(0,232,255,0.3)] group-hover:shadow-[0_0_30px_rgba(0,232,255,0.5)] transition-shadow">
+                  <Sparkles className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h2 className="text-white font-bold text-lg leading-tight group-hover:text-[#00E8FF] transition-colors">
+                    DevPilot AI
+                  </h2>
+                  <p className="text-white/50 text-xs group-hover:text-white/70 transition-colors">AI Development Suite</p>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="collapsed-logo"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="w-full flex justify-center cursor-pointer"
+              >
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00E8FF] to-[#9D6CFF] flex items-center justify-center shadow-[0_0_20px_rgba(0,232,255,0.3)] group-hover:shadow-[0_0_30px_rgba(0,232,255,0.5)] transition-shadow">
+                  <Sparkles className="w-5 h-5 text-white" />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </Link>
-      </div> */}
-    </aside>
+
+        {/* Expand/Collapse Button */}
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="absolute -right-3 top-20 w-6 h-6 rounded-full glass-strong border border-white/20 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-all z-10 shadow-lg backdrop-blur-sm"
+          aria-label={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
+        >
+          {isExpanded ? (
+            <ChevronLeft size={14} />
+          ) : (
+            <ChevronRight size={14} />
+          )}
+        </button>
+      </div>
+
+      {/* Navigation Items */}
+      <nav className="flex-1 overflow-y-auto py-4 px-3 custom-scrollbar">
+        <div className="space-y-1">
+          {mainNavItems.map((item) => {
+            const isActive = pathname === item.href;
+            const isHovered = hoveredItem === item.href;
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onMouseEnter={() => setHoveredItem(item.href)}
+                onMouseLeave={() => setHoveredItem(null)}
+              >
+                <motion.div
+                  whileHover={isExpanded ? { x: 4 } : {}}
+                  whileTap={{ scale: 0.98 }}
+                  className={`
+                    relative flex items-center rounded-xl transition-all duration-200 cursor-pointer group
+                    ${
+                      isExpanded
+                        ? "gap-3 px-3 py-3"
+                        : "justify-center px-0 py-3"
+                    }
+                    ${
+                      isActive
+                        ? isExpanded
+                          ? "bg-gradient-to-r from-[#00E8FF]/20 to-[#9D6CFF]/20 border border-[#00E8FF]/30 shadow-[0_0_15px_rgba(0,232,255,0.2)]"
+                          : "bg-gradient-to-br from-[#00E8FF]/20 to-[#9D6CFF]/20 border border-[#00E8FF]/30 shadow-[0_0_15px_rgba(0,232,255,0.2)]"
+                        : "hover:bg-white/5 border border-transparent"
+                    }
+                  `}
+                >
+                  {/* Icon */}
+                  <div
+                    className={`
+                      flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all
+                      ${
+                        isActive
+                          ? "bg-gradient-to-br from-[#00E8FF] to-[#9D6CFF] text-white shadow-[0_0_15px_rgba(0,232,255,0.4)]"
+                          : "text-white/60 group-hover:text-white group-hover:bg-white/10"
+                      }
+                    `}
+                  >
+                    {item.icon}
+                  </div>
+
+                  {/* Label */}
+                  <AnimatePresence>
+                    {isExpanded && (
+                      <motion.div
+                        initial={{ opacity: 0, width: 0 }}
+                        animate={{ opacity: 1, width: "auto" }}
+                        exit={{ opacity: 0, width: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="flex-1 min-w-0"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span
+                            className={`
+                              text-sm font-medium truncate
+                              ${
+                                isActive
+                                  ? "text-white"
+                                  : "text-white/70 group-hover:text-white"
+                              }
+                            `}
+                          >
+                            {item.label}
+                          </span>
+                          {item.badge && (
+                            <span className="ml-2 px-2 py-0.5 rounded-full bg-[#00E8FF]/20 text-[#00E8FF] text-xs font-semibold">
+                              {item.badge}
+                            </span>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Tooltip for collapsed state */}
+                  {!isExpanded && (
+                    <div className="absolute left-full ml-4 px-3 py-2 glass-strong rounded-lg text-sm text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 shadow-xl border border-white/10">
+                      {item.label}
+                      <div className="absolute right-full top-1/2 -translate-y-1/2 w-0 h-0 border-t-4 border-t-transparent border-r-4 border-r-white/10 border-b-4 border-b-transparent" />
+                    </div>
+                  )}
+                </motion.div>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Bottom Section - Settings */}
+      <div className="border-t border-white/10 p-3">
+        <Link href="/settings">
+          <motion.div
+            whileHover={isExpanded ? { x: 4 } : {}}
+            whileTap={{ scale: 0.98 }}
+            className={`
+              relative flex items-center rounded-xl transition-all duration-200 cursor-pointer group
+              ${
+                isExpanded
+                  ? "gap-3 px-3 py-3"
+                  : "justify-center px-0 py-3"
+              }
+              ${
+                pathname === "/settings"
+                  ? isExpanded
+                    ? "bg-gradient-to-r from-[#00E8FF]/20 to-[#9D6CFF]/20 border border-[#00E8FF]/30"
+                    : "bg-gradient-to-br from-[#00E8FF]/20 to-[#9D6CFF]/20 border border-[#00E8FF]/30 shadow-[0_0_15px_rgba(0,232,255,0.2)]"
+                  : "hover:bg-white/5 border border-transparent"
+              }
+            `}
+          >
+            <div
+              className={`
+                flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all
+                ${
+                  pathname === "/settings"
+                    ? "bg-gradient-to-br from-[#00E8FF] to-[#9D6CFF] text-white shadow-[0_0_15px_rgba(0,232,255,0.4)]"
+                    : "text-white/60 group-hover:text-white group-hover:bg-white/10"
+                }
+              `}
+            >
+              <Settings size={20} />
+            </div>
+            <AnimatePresence>
+              {isExpanded && (
+                <motion.span
+                  initial={{ opacity: 0, width: 0 }}
+                  animate={{ opacity: 1, width: "auto" }}
+                  exit={{ opacity: 0, width: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className={`
+                    text-sm font-medium
+                    ${
+                      pathname === "/settings"
+                        ? "text-white"
+                        : "text-white/70 group-hover:text-white"
+                    }
+                  `}
+                >
+                  Settings
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        </Link>
+      </div>
+    </motion.aside>
   );
 }
