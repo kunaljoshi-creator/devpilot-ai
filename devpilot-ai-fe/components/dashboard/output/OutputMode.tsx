@@ -22,7 +22,7 @@ import {
   ArchitectureResponse,
   ArchitectureComponent,
 } from "@/lib/api/architecture";
-import { GenerationStep } from "../types";
+import { GenerationStep } from "../shared/types";
 import { ProgressTracker } from "./ProgressTracker";
 import { ArchitectureContent } from "../content/ArchitectureContent";
 import { ApiContent } from "../content/ApiContent";

@@ -17,11 +17,11 @@ import { Sidebar } from "@/components/dashboard/layout/Sidebar";
 import { Header } from "@/components/dashboard/layout/Header";
 import { PromptMode } from "@/components/dashboard/prompt/PromptMode";
 import { OutputMode } from "@/components/dashboard/output/OutputMode";
-import { GenerationStep } from "@/components/dashboard/types";
+import { GenerationStep } from "@/components/dashboard/shared/types";
 import {
   ALL_COMPONENTS,
   COMPONENT_LABELS,
-} from "@/components/dashboard/constants";
+} from "@/components/dashboard/shared/constants";
 import {
   exportArchitecture,
   generateMarkdownExport,

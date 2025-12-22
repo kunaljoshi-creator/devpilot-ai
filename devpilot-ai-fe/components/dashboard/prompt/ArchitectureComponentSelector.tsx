@@ -1,9 +1,9 @@
 "use client";
 
 import { ArchitectureComponent } from "@/lib/api/architecture";
-import { COMPONENT_LABELS, ALL_COMPONENTS } from "../constants";
+import { COMPONENT_LABELS, ALL_COMPONENTS } from "../shared/constants";
 
-interface ComponentSelectorProps {
+interface ArchitectureComponentSelectorProps {
   selectedComponents: Set<ArchitectureComponent>;
   setSelectedComponents: (components: Set<ArchitectureComponent>) => void;
   loading: boolean;
@@ -12,11 +12,11 @@ interface ComponentSelectorProps {
 /**
  * Component selector with checkboxes for choosing which architecture components to generate
  */
-export function ComponentSelector({
+export function ArchitectureComponentSelector({
   selectedComponents,
   setSelectedComponents,
   loading,
-}: ComponentSelectorProps) {
+}: ArchitectureComponentSelectorProps) {
   const toggleComponent = (component: ArchitectureComponent) => {
     const newSet = new Set(selectedComponents);
     if (newSet.has(component)) {

@@ -1,8 +1,8 @@
 "use client";
 
 import { Zap, Loader2, Check, AlertCircle } from "lucide-react";
-import { GenerationStep } from "../types";
-import { COMPONENT_LABELS } from "../constants";
+import { GenerationStep } from "../shared/types";
+import { COMPONENT_LABELS } from "../shared/constants";
 
 interface ProgressTrackerProps {
   loading: boolean;

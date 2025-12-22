@@ -1,10 +1,10 @@
 "use client";
 
 import { ArchitectureComponent } from "@/lib/api/architecture";
-import { COMPONENT_LABELS } from "../constants";
+import { COMPONENT_LABELS } from "../shared/constants";
 import { Loader2, Zap } from "lucide-react";
 
-interface ComponentSelectorProps {
+interface NextComponentSelectorProps {
   availableComponents: Set<ArchitectureComponent>;
   generatingComponent: ArchitectureComponent | null;
   onSelect: (component: ArchitectureComponent) => void;
@@ -13,11 +13,11 @@ interface ComponentSelectorProps {
 /**
  * Component selector showing available components to generate next
  */
-export function ComponentSelector({
+export function NextComponentSelector({
   availableComponents,
   generatingComponent,
   onSelect,
-}: ComponentSelectorProps) {
+}: NextComponentSelectorProps) {
   if (availableComponents.size === 0) {
     return null;
   }
