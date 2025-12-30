@@ -79,9 +79,6 @@ tsconfig.tsbuildinfo
 # Vercel
 .vercel
 
-# Prisma
-**/prisma/migrations/
-!**/prisma/migrations/.gitkeep
 
 # Database
 *.db
